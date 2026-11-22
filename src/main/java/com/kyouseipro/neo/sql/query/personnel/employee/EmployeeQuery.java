@@ -140,23 +140,27 @@ public class EmployeeQuery {
         );
     }
 
-    public static QueryDefinition employeeOfficeMemberList() {
+    /** アルバイト給与条件の履歴を取得 */
+    public static QueryDefinition employeePayConditionDetail() {
         return QueryDefinition.select(
             """
             SELECT
-                employee_office_member_id,
+                employee_pay_condition_id,
                 employee_id,
-                office_id,
+                effective_from,
+                pay_type,
+                base_rate,
+                weekend_addition,
+                transportation_amount,
+                payment_method,
                 version,
                 state
-            FROM employee_office_members
+            FROM employee_pay_conditions
             WHERE employee_id = ?
-            ORDER BY
-                office_id
+            AND state = 0
+            ORDER BY effective_from DESC
             """,
-            List.of(
-                "employeeId"
-            )
+            List.of("employeeId")
         );
     }
 }

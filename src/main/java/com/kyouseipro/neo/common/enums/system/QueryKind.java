@@ -30,6 +30,8 @@ public enum QueryKind {
     VEHICLE_SETTINGS_SAVE,
 
     EMPLOYEE_SAVE,
+    // アルバイト給与条件の検証付き保存
+    EMPLOYEE_PAY_CONDITION_SAVE,
     EMPLOYEE_SHIFT,
     EMPLOYEE_SHIFT_BATCH_SAVE,
 

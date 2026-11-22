@@ -113,3 +113,20 @@
         }
     }
 }
+
+/* 協力会社の担当者フォーム：スマホ用レイアウト */
+@media (max-width: 560px) {
+    #form-02 .dialog-content > .form-row.flex-area {
+        width: 100%;
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    /* 氏名・かなの入力欄を画面幅に収める */
+    #form-02 .dialog-content .flex-area {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

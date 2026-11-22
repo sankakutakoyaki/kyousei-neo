@@ -194,3 +194,19 @@ body:has(#msg-dialog-area.dialog) #form-dialog-area.dialog {
     margin: 15px auto 0;
     padding: 8px 24px;
 }
+
+/* 登録・編集フォームを画面内に収め、中央部分だけスクロール */
+.form-dialog {
+    max-height: calc(100dvh - 2rem);
+}
+
+.form-dialog > .dialog-main {
+    max-height: calc(100dvh - 2rem);
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.form-dialog > .dialog-main > .dialog-content {
+    min-height: 0;
+    overflow-y: auto;
+}

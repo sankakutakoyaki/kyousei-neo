@@ -24,20 +24,20 @@ export function isWriteRequest(url, method, data) {
 export function assertMobileWriteAllowed(url, method, data) {
     if (method.toUpperCase() === "POST" && /^\/api\/order-photos\/[1-9]\d*$/.test(String(url).split("?")[0])) return;
     if (method.toUpperCase() === "POST" && /^\/api\/my-orders\/[1-9]\d*\/assignments\/[1-9]\d*\/result$/.test(String(url).split("?")[0])) return;
-    if (isOperationsEditor() && ((String(url).split("?")[0] === "/api/query" && ["operationSave","operationDispatchSave"].includes(data?.queryId)) || String(url).startsWith("/api/attachments/"))) return;
+    if (isOperationsEditor() && ((String(url).split("?")[0] === "/api/query" && ["operationSave", "operationDispatchSave"].includes(data?.queryId)) || String(url).startsWith("/api/attachments/"))) return;
     if (String(url).split("?")[0] === "/api/query" && data?.queryId === "dispatchSave" && isDispatchManager()) return;
     if (String(url).split("?")[0] === "/api/timeworks/stamp/self" && method.toUpperCase() === "POST"
-            && ["START", "END"].includes(data?.stampType)) return;
+        && ["START", "END"].includes(data?.stampType)) return;
     if (isMobileDevice() && isWriteRequest(url, method, data) && !(String(url).split("?")[0] === "/api/query" && mobileWriteQueries.has(data?.queryId) && !(data?.queryId === "recycleSave" && Number(data?.params?.recycleId ?? 0) !== 0))) throw new Error("スマホでは出退勤打刻・入荷登録・リサイクルの登録以外は閲覧のみ利用できます。");
 }
-const writeSelector = '[data-mobile-write], [data-action~="create"], [data-action~="delete"], [data-action~="save"], [data-action~="bulkEdit"], [data-action~="delete-order-item"], [data-action~="delete-order-work"], #order-pdf-file-button, #add-item-btn, #add-work-btn, [data-attachment-action="create-group"]';
-let initialized = false;
+// スマホ閲覧専用では給与条件の新規・保存操作も禁止
+const writeSelector = '[data-mobile-write], [data-action~="create"], [data-action~="delete"], [data-action~="save"], [data-action~="bulkEdit"], [data-action~="delete-order-item"], [data-action~="delete-order-work"], #order-pdf-file-button, #add-item-btn, #add-work-btn, #pay-condition-new, #pay-condition-save, [data-attachment-action="create-group"]'; let initialized = false;
 const previousDisabled = new WeakMap();
 export function refreshMobileReadOnly() {
     const mobile = isMobileDevice();
     document.documentElement.classList.toggle("mobile-read-only", mobile && !document.querySelector?.('main[data-page$="/recyclePage.js"]') && !isDispatchManager() && !isOperationsEditor());
     document.querySelectorAll('#form-dialog-area input, #form-dialog-area select, #form-dialog-area textarea, .normal-table input:not([type="checkbox"]), .normal-table select, .normal-table textarea, [name="editStartTime"], [name="editEndTime"], [name="endNextDay"]').forEach(el => {
-        if(el.dataset?.photoInput !== undefined)return;
+        if (el.dataset?.photoInput !== undefined) return;
         if (mobile && !isRecycleScope(el) && !(isDispatchScope(el) && isDispatchManager()) && !(isOperationsScope(el) && isOperationsEditor())) {
             if (!previousDisabled.has(el)) previousDisabled.set(el, el.disabled);
             el.disabled = true;
@@ -53,9 +53,9 @@ export function initMobileReadOnly() {
     window.matchMedia(mobileQuery).addEventListener("change", () => {
         refreshMobileReadOnly();
         document.querySelectorAll("#form-dialog-area form").forEach(form =>
-            form.dispatchEvent(new Event("input", {bubbles: true})));
+            form.dispatchEvent(new Event("input", { bubbles: true })));
     });
-    new MutationObserver(refreshMobileReadOnly).observe(document.body, {childList: true, subtree: true});
+    new MutationObserver(refreshMobileReadOnly).observe(document.body, { childList: true, subtree: true });
     document.addEventListener("click", event => {
         if (!isMobileReadOnly(event.target)) return;
         if (event.target.closest(writeSelector) || event.target.closest('#form-dialog-area [name="submitBtn"]')) {

@@ -33,8 +33,9 @@
     max-width: 70rem;
 }
 
-#form-01 {
-    & .dialog-content {
+/* 社員・アルバイトの基本情報だけに適用 */
+:is(#form-01, #form-02) {
+    & .dialog-content:not(.parttime-pay-content) {
         width: 40rem;
         & >.form-row {
             display: grid;
@@ -80,4 +81,295 @@
             }            
         }
     }
+}
+
+/* アルバイトの基本情報：営業所のみ1列 */
+#form-02 .dialog-content:not(.parttime-pay-content) > .form-row:nth-of-type(1) {
+    grid-template-columns: 1fr;
+}
+
+/* アルバイトフォーム：タブを切り替えても高さを固定 */
+#form-02 {
+    height: min(56rem, 90dvh);
+    max-height: 90dvh;
+}
+
+#form-02 > .dialog-main {
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+/* タブ内の入力行を引き伸ばさない */
+#form-02 .tab-area {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+    padding: 2rem;
+    & .dialog-content {
+        padding: 1rem .5rem;
+    }
+}
+
+#form-02 .tab-panel {
+    min-height: 0;
+    overflow-y: auto;
+    align-content: start;
+}
+
+#form-02 .tab-panel > .dialog-content {
+    align-content: start;
+    grid-auto-rows: max-content;
+}
+
+/* アルバイト給与条件の入力欄 */
+#form-02 .parttime-pay-content {
+    width: 40rem;
+    max-width: 100%;
+    align-content: start;
+    grid-auto-rows: max-content;
+}
+
+#form-02 .parttime-pay-content > .form-row {
+    display: grid;
+    gap: .5rem;
+    width: 100%;
+}
+
+#form-02 .parttime-pay-content {
+    & .form-row:first-of-type {
+        grid-template-columns: 1fr;
+        justify-items: right;
+        height: 3rem;
+        & .img-btn {
+            width: 3rem;
+        }
+    }
+    &  .form-row:nth-of-type(2) {
+        grid-template-columns: auto auto auto 1fr;
+    }
+    &  .form-row:nth-of-type(3) {
+        grid-template-columns: 1fr 1fr 1fr 6rem;
+    }
+}
+
+/* #form-02 .parttime-pay-content .form-parts {
+    min-width: 0;
+} */
+
+#form-02 .parttime-pay-content :is(input, select) {
+    width: 100%;
+}
+
+/* 給与条件履歴：6項目をフラットな一覧で表示 */
+/* 給与条件履歴：見出しの余白と区切り線 */
+#form-02 .parttime-pay-history {
+    width: 100%;
+    margin-top: 2rem;
+    overflow-x: auto;
+}
+
+#form-02 .parttime-pay-history > label {
+    display: block;
+    width: 100%;
+    margin: 0 0 1rem;
+    padding: 0 0 .7rem;
+    font-size: 1.2rem;
+    font-weight: 600;
+    border-bottom: 2px solid var(--br);
+}
+
+#form-02 .pay-condition-history-list {
+    width: 100%;
+    min-width: 38rem;
+}
+
+#form-02 :is(.pay-condition-history-header, .pay-condition-history-item) {
+    display: grid;
+    grid-template-columns: 7rem 3rem 4rem repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: .4rem;
+    width: 100%;
+    padding: .8rem .35rem;
+    text-align: left;
+    border: 0;
+    border-bottom: 1px solid var(--br);
+    border-radius: 0;
+    box-shadow: none;
+}
+
+#form-02 .pay-condition-history-header {
+    padding-top: .6rem;
+    padding-bottom: .6rem;
+    font-size: .75rem;
+    font-weight: 600;
+    background: transparent;
+}
+
+#form-02 .pay-condition-history-item {
+    appearance: none;
+    min-height: 3rem;
+    margin: 0;
+    font: inherit;
+    font-size: .8rem;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+}
+
+#form-02 .pay-condition-history-item:hover {
+    background: rgba(128, 128, 128, .08);
+}
+
+#form-02 .pay-condition-history-item:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+/* 金額3列を右揃え */
+#form-02 :is(.pay-condition-history-header, .pay-condition-history-item)
+    > :nth-child(4),
+#form-02 :is(.pay-condition-history-header, .pay-condition-history-item)
+    > :nth-child(5),
+#form-02 :is(.pay-condition-history-header, .pay-condition-history-item)
+    > :nth-child(6) {
+    text-align: right;
+}
+
+/* 選択中の給与条件を薄い背景色で表示 */
+#form-02 .pay-condition-history-item.is-selected {
+    background: rgba(80, 140, 200, .12);
+}
+
+#form-02 .pay-condition-history-item.is-selected:hover {
+    background: rgba(80, 140, 200, .18);
+}
+
+/* 社員・アルバイトフォーム：スマホでは画面幅に収める */
+@media (max-width: 560px) {
+    /* 基本情報の各行をスマホでは縦1列にする */
+    :is(#form-01, #form-02) .dialog-content:not(.parttime-pay-content) > .form-row {
+        width: 100%;
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    /* 氏名・かななど、行の内部にある横並びも解除 */
+    :is(#form-01, #form-02) .dialog-content:not(.parttime-pay-content) .flex-area {
+        width: 100%;
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    /* 給与条件の入力項目を縦1列にする */
+    #form-02 .parttime-pay-content > .form-row {
+        grid-template-columns: minmax(0, 1fr);
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* 給与条件履歴：スマホでは2段のカード表示 */
+    #form-02 .parttime-pay-history {
+        overflow-x: visible;
+    }
+
+    #form-02 .pay-condition-history-list {
+        min-width: 0;
+        width: 100%;
+    }
+
+    #form-02 .pay-condition-history-header {
+        display: none;
+    }
+
+    /* 給与履歴：上段に条件、下段に金額3項目 */
+    #form-02 .pay-condition-history-item {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: .5rem;
+        padding: 1rem;
+        margin-bottom: .75rem;
+        border: 1px solid var(--br);
+        border-radius: .5rem;
+    }
+
+    /* 適用開始日 */
+    #form-02 .pay-condition-history-item > span:nth-child(1) {
+        grid-column: 1 / 3;
+        font-weight: 600;
+    }
+
+    /* 給与区分と支払方法を右側に寄せて表示 */
+    #form-02 .pay-condition-history-item > span:nth-child(2) {
+        grid-column: 3;
+        grid-row: 1;
+        justify-self: end;
+        margin-right: 2.5rem;
+        white-space: nowrap;
+    }
+
+    #form-02 .pay-condition-history-item > span:nth-child(3) {
+        grid-column: 3;
+        grid-row: 1;
+        justify-self: end;
+        white-space: nowrap;
+    }
+
+    /* 金額3項目 */
+    #form-02 .pay-condition-history-item > span:nth-child(4) {
+        grid-column: 1;
+        grid-row: 3;
+    }
+    #form-02 .pay-condition-history-item > span:nth-child(5) {
+        grid-column: 2;
+        grid-row: 3;
+    }
+    #form-02 .pay-condition-history-item > span:nth-child(6) {
+        grid-column: 3;
+        grid-row: 3;
+    }
+
+    /* 給与履歴：金額の上に項目名を表示 */
+    #form-02 .pay-condition-history-item > span:nth-child(4)::before {
+        content: "基本単価";
+    }
+
+    #form-02 .pay-condition-history-item > span:nth-child(5)::before {
+        content: "土日加算";
+    }
+
+    #form-02 .pay-condition-history-item > span:nth-child(6)::before {
+        content: "交通費";
+    }
+
+    /* 項目名と金額を上下に配置 */
+    #form-02 .pay-condition-history-item > span:nth-child(n+4) {
+        display: flex;
+        flex-direction: column;
+        gap: .35rem;
+        text-align: right !important;
+        font-variant-numeric: tabular-nums;
+    }
+
+    #form-02 .pay-condition-history-item > span:nth-child(n+4)::before {
+        font-size: .7rem;
+        color: #777;
+    }
+
+    /* スマホでは給与条件の登録・更新ボタンを非表示 */
+    #form-02 .pay-condition-actions {
+        display: none !important;
+    }
+
+    /* スマホ：共通の1列指定より優先してコードとアカウントを2列にする */
+    main[data-page$="/employeePage.js"] #form-dialog-area :is(#form-01, #form-02) .dialog-content:not(.parttime-pay-content)
+    > .form-row.employee-account-row {
+        grid-template-columns: 7rem minmax(0, 1fr) !important;
+    }
+}
+
+/* スマホ閲覧専用：給与条件の新規・保存ボタンを非表示 */
+.mobile-read-only #form-02 #pay-condition-new,
+.mobile-read-only #form-02 #pay-condition-save {
+    display: none !important;
 }

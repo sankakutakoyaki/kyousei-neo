@@ -4,10 +4,9 @@ import { filterFactory } from "../../util/filterFactory.js";
 import { EmployeeRepository } from "../../repositories/personnel/employee/EmployeeRepository.js";
 import { createMasterPage } from "../../core/page/createMasterPage.js";
 
-let originalWorkCategoryIds = [];
-let originalEmployeeOfficeIds = [];
-
 export function createEmployeePage(config){
+    // 社員・アルバイトそれぞれの選択状態を保持
+    let originalWorkCategoryIds = [];
     return createMasterPage({
         ...config,
         idKey: "employeeId",
@@ -20,10 +19,12 @@ export function createEmployeePage(config){
         model: config.model ?? {
             filters: { officeId: filterFactory.equals("officeId")}
         },
-        onOpen: async (data, form) => {
-            await loadWorkCategories(data.employeeId);
-            await loadEmployeeOfficeMembers(data.employeeId);
-            if(config.onOpen) await config.onOpen(data,form);
+        // 開いているフォームの業務区分を初期化
+        onOpen: async (data, formController) => {
+            const form = document.getElementById(formController.formId);
+            await loadWorkCategories(data.employeeId, form);
+            originalWorkCategoryIds = getSelectedWorkCategoryIds(form);
+            if(config.onOpen) await config.onOpen(data, formController);
         },
         beforeSave: (payload) => {
             const isInsert = !payload.employeeId || Number(payload.employeeId) === 0;
@@ -40,23 +41,22 @@ export function createEmployeePage(config){
                 config.beforeSave(payload);
             }
         },
+        // 対象フォームの業務区分を保存
         buildAdditionalPayload: () => ({
-            workCategoryIds: getSelectedWorkCategoryIds(),
-            employeeOfficeIds: getSelectedEmployeeOfficeIds()
+            workCategoryIds: getSelectedWorkCategoryIds(document.getElementById(config.formId))
         }),
+        // 対象フォームの変更だけを検知
         hasAdditionalChanges: () => {
-            const currentWorkCategoryIds = getSelectedWorkCategoryIds();
-            const currentEmployeeOfficeIds = getSelectedEmployeeOfficeIds();
-            return (
-                JSON.stringify(currentWorkCategoryIds) !== JSON.stringify(originalWorkCategoryIds) 
-                || JSON.stringify(currentEmployeeOfficeIds ) !== JSON.stringify(originalEmployeeOfficeIds)
-            );
+            const form = document.getElementById(config.formId);
+            const currentIds = getSelectedWorkCategoryIds(form);
+            return JSON.stringify(currentIds) !== JSON.stringify(originalWorkCategoryIds);
         },
     });
 }
 
-async function loadWorkCategories(employeeId){
-    const area = document.getElementById("employee-work-category-area");
+async function loadWorkCategories(employeeId, form){
+    // 指定フォーム内の業務区分だけを操作
+    const area = form?.querySelector("#employee-work-category-area");
     if(!area){
         return;
     }
@@ -83,55 +83,11 @@ async function loadWorkCategories(employeeId){
         label.append(input, text);
         area.append(label);
     });
-    originalWorkCategoryIds = getSelectedWorkCategoryIds();
 }
 
-async function loadEmployeeOfficeMembers(employeeId){
-    const area = document.getElementById("employee-office-member-area");
-    if(!area){
-        return;
-    }
-    area.replaceChildren();
-
-    const result = employeeId ? await EmployeeRepository.findOfficeMembers({employeeId}) : {data: []};
-    const members = result.data ?? [];
-    const offices = APP.cache.page.officeComboList ?? [];
-    const selectedIds = new Set(
-        members.filter(row => Number(row.state) === APP.cache.common.state.INITIAL)
-            .map(row => Number(row.officeId))
-    );
-    offices.forEach(office => {
-            const officeId = Number(office.value);
-            if(!officeId){
-                return;
-            }
-
-            const label = document.createElement("label");
-            const input = document.createElement("input");
-            input.type = "checkbox";
-            input.name = "employee-office-member";
-            input.dataset.submit = "none";
-            input.value = String(officeId);
-            input.checked = selectedIds.has(officeId);
-            const text = document.createElement("span");
-            text.textContent = office.label;
-            label.append(input, text);
-            area.appendChild(label);
-        }
-    );
-
-    originalEmployeeOfficeIds =
-        getSelectedEmployeeOfficeIds();
-}
-
-function getSelectedWorkCategoryIds(){
+// 指定フォームから選択済みの業務区分を取得
+function getSelectedWorkCategoryIds(form){
     return [
-        ...document.querySelectorAll('#employee-work-category-area input[name="employee-work-category"]:checked')
-    ].map(input => Number(input.value)).sort((a, b) => a - b);
-}
-
-function getSelectedEmployeeOfficeIds(){
-    return [
-        ...document.querySelectorAll('#employee-office-member-area input[name="employee-office-member"]:checked')
+        ...(form?.querySelectorAll('#employee-work-category-area input[name="employee-work-category"]:checked') ?? [])
     ].map(input => Number(input.value)).sort((a, b) => a - b);
 }

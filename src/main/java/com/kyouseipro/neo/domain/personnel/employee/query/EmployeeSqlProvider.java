@@ -28,17 +28,22 @@ public class EmployeeSqlProvider implements SqlProviderPart {
         map.put(QueryId.EMPLOYEE_RESOLVE, EmployeeQuery.employeeResolve());
         map.put(QueryId.EMPLOYEE_WORK_CATEGORY_LIST, EmployeeQuery.employeeWorkCategoryList());
         map.put(QueryId.EMPLOYEE_WORK_CATEGORY_MEMBER_LIST, EmployeeQuery.employeeWorkCategoryMemberList());
-        map.put(QueryId.EMPLOYEE_OFFICE_MEMBER_LIST, EmployeeQuery.employeeOfficeMemberList());
-        // ===== 参照権限 =====
+        // アルバイト給与条件の履歴取得
+        map.put(QueryId.EMPLOYEE_PAY_CONDITION_DETAIL, EmployeeQuery.employeePayConditionDetail());
+        // アルバイト給与条件は専用Handlerで入力検証して保存
+        map.put(QueryId.EMPLOYEE_PAY_CONDITION_SAVE, new QueryDefinition(QueryType.UPDATE, QueryKind.EMPLOYEE_PAY_CONDITION_SAVE, Tables.EMPLOYEE_PAY_CONDITION_BY_IDS));        // ===== 参照権限 =====
         map.get(QueryId.EMPLOYEE_DETAIL).setPermissionTable("employees");
         map.get(QueryId.EMPLOYEE_LIST).setPermissionTable("employees");
         map.get(QueryId.EMPLOYEE_CSV).setPermissionTable("employees");
         map.get(QueryId.EMPLOYEE_RESOLVE).setPermissionTable("employees");
         map.get(QueryId.EMPLOYEE_WORK_CATEGORY_LIST).setPermissionTable("employees");
         map.get(QueryId.EMPLOYEE_WORK_CATEGORY_MEMBER_LIST).setPermissionTable("employees");
-        map.get(QueryId.EMPLOYEE_OFFICE_MEMBER_LIST).setPermissionTable("employees");
         // ===== 業務操作権限 =====
         map.get(QueryId.EMPLOYEE_SAVE).setPermissionOperation("employee.save");
+        // 給与条件の保存は管理者・マスター権限に限定
+        map.get(QueryId.EMPLOYEE_PAY_CONDITION_SAVE).setPermissionOperation("employee.pay.save");
+        // 給与条件の参照は管理者・マスター権限に限定
+        map.get(QueryId.EMPLOYEE_PAY_CONDITION_DETAIL).setPermissionOperation("employee.pay.read");
 
         return map;
     }

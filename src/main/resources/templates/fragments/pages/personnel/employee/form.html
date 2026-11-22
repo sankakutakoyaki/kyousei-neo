@@ -1,31 +1,36 @@
-<th:block th:fragment="form01Fragment()">
-    <div class="dialog-content" data-enterfocus="form-01">
+<!-- 社員・アルバイト共通の基本情報 -->
+<th:block th:fragment="employeeCommonFragment(showPosition)">
+    <div class="dialog-content" data-enterfocus>
         <!-- 会社名 -->
         <div class="form-row" data-resolve="employee">
             <th:block th:replace="~{fragments/components/box :: selectBoxFragment(${
                 { 
-                    'text': '営業所', 
+                    'text': '営業所',
                     'combo': 'officeComboList',
                     'top': '-----',
                     'key': 'office-id',
-                    'name': 'office-id', 
-                    'index': 1
+                    'name': 'office-id',
+                    'index': 1,
+                    'zeroToNull': true
                 }
             })}"></th:block>
-            <th:block th:replace="~{fragments/components/box :: selectBoxFragment(${
-                {
-                    'text':'役職',
-                    'name':'employee-position-id',
-                    'combo':'employeePositionComboList',
-                    'top':'-----',
-                    'index': 2,
-                    'zeroToNull':true
-                }
-            })}"></th:block>
+            <!-- 社員の場合だけ役職を表示 -->
+            <th:block th:if="${showPosition}">
+                <th:block th:replace="~{fragments/components/box :: selectBoxFragment(${
+                    {
+                        'text':'役職',
+                        'name':'employee-position-id',
+                        'combo':'employeePositionComboList',
+                        'top':'-----',
+                        'index': 2,
+                        'zeroToNull':true
+                    }
+                })}"></th:block>
+            </th:block>
         </div>
         <!-- コード -->
         <!-- アカウント -->
-        <div class="form-row">
+        <div class="form-row employee-account-row">
             <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
                 { 
                     'text': 'コード', 
@@ -189,9 +194,130 @@
             <label>業務区分</label>
             <div id="employee-work-category-area" class="employee-work-category-area"></div>
         </div>
-        <div class="form-parts form-row">
-            <label>稼働営業所</label>
-            <div id="employee-office-member-area" class="employee-office-member-area"></div>
+    </div>
+</th:block>
+
+<!-- 社員用：役職を表示 -->
+<th:block th:fragment="form01Fragment()">
+    <th:block th:replace="~{fragments/pages/personnel/employee/form :: employeeCommonFragment(true)}"></th:block>
+</th:block>
+
+<!-- アルバイト用：役職を非表示 -->
+<th:block th:fragment="form02Fragment()">
+    <div class="tab-area">
+        <!-- アルバイト編集タブ -->
+        <ul class="tab-menu">
+            <li class="tab-menu-item is-active"
+                data-action="tab"
+                data-group="parttime-form-tabs"
+                data-tab="parttime-basic-tab">基本情報</li>
+            <li class="tab-menu-item"
+                data-action="tab"
+                data-group="parttime-form-tabs"
+                data-tab="parttime-pay-tab">給与条件</li>
+        </ul>
+
+        <!-- 基本情報 -->
+        <div id="parttime-basic-tab"
+             class="tab-panel is-show"
+             data-tab-content="parttime-form-tabs">
+            <th:block th:replace="~{fragments/pages/personnel/employee/form :: employeeCommonFragment(false)}"></th:block>
+        </div>
+        <!-- アルバイト給与条件 -->
+        <div id="parttime-pay-tab" class="tab-panel" data-tab-content="parttime-form-tabs">
+            <div class="dialog-content parttime-pay-content" data-enterfocus>
+                <!-- 給与条件の新規追加・保存 -->
+                <div class="form-row pay-condition-actions">
+                    <!-- <button type="button" class="img-btn" id="pay-condition-new"><img src="/icons/add.png"></button> -->
+                    <div class="img-btn" id="pay-condition-new"><img src="/icons/add.png"><span>新規</span></div>
+                </div>
+                <div class="form-row">
+                    <!-- 適用開始日 -->
+                    <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
+                        {
+                            'text': '適用開始日',
+                            'id': 'pay-effective-from',
+                            'name': 'effective-from',
+                            'type': 'date',
+                            'index': 18,
+                            'submit': 'none'
+                        }
+                    })}"></th:block>
+                    <!-- 給与区分 -->
+                    <th:block th:replace="~{fragments/components/box :: selectBoxFragment(${
+                        {
+                            'text': '給与区分',
+                            'id': 'pay-type',
+                            'name': 'pay-type',
+                            'combo': 'payTypeComboList',
+                            'index': 19,
+                            'submit': 'none'
+                        }
+                    })}"></th:block>
+                    <!-- 支払方法 -->
+                    <th:block th:replace="~{fragments/components/box :: selectBoxFragment(${
+                        {
+                            'text': '支払方法',
+                            'id': 'pay-payment-method',
+                            'name': 'payment-method',
+                            'combo': 'paymentMethodComboList',
+                            'index': 20,
+                            'submit': 'none'
+                        }
+                    })}"></th:block>
+                </div>
+                <div class="form-row">
+                    <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
+                        {
+                            'text': '基本単価（円）',
+                            'id': 'pay-base-rate',
+                            'name': 'base-rate',
+                            'inputmode': 'numeric',
+                            'placeholder': '例：10,000',
+                            'format': 'currency',
+                            'validate': 'number',
+                            'index': 21,
+                            'submit': 'none'
+                        }
+                    })}"></th:block>
+                    <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
+                        {
+                            'text': '土日加算（円）',
+                            'id': 'pay-weekend-addition',
+                            'name': 'weekend-addition',
+                            'inputmode': 'numeric',
+                            'placeholder': '例：1,000',
+                            'format': 'currency',
+                            'validate': 'number',
+                            'index': 22,
+                            'submit': 'none'
+                        }
+                    })}"></th:block>
+                    <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
+                        {
+                            'text': '交通費（1日・円）',
+                            'id': 'pay-transportation-amount',
+                            'name': 'transportation-amount',
+                            'inputmode': 'numeric',
+                            'placeholder': '例：500',
+                            'format': 'currency',
+                            'validate': 'number',
+                            'index': 23,
+                            'submit': 'none'
+                        }
+                    })}"></th:block>
+                    <!-- 給与条件の新規追加・保存 -->
+                     <div class="form-parts">
+                        <label></label>
+                        <button type="button" class="normal-btn" id="pay-condition-save" disabled>保存</button>
+                     </div>
+                </div>
+                <!-- 適用開始日ごとの履歴一覧は次の段階で実装 -->
+                <div class="parttime-pay-history">
+                    <label>給与条件の履歴</label>
+                    <div id="pay-condition-history"></div>
+                </div>
+            </div>
         </div>
     </div>
 </th:block>

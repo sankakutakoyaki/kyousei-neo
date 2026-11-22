@@ -47,12 +47,10 @@ public class EmployeeHandler implements QueryHandler {
         Map<String,Object> source = req.getParams();
         String editor = (String)source.getOrDefault("editor", "system");
         List<Integer> workCategoryIds = (List<Integer>)source.get("workCategoryIds");
-        List<Integer> employeeOfficeIds = (List<Integer>)source.get("employeeOfficeIds");
 
         // employees用payload
         Map<String,Object> employee = new HashMap<>(source);
         employee.remove("workCategoryIds");
-        employee.remove("employeeOfficeIds");
         Object idValue = employee.get("employeeId");
 
         Long employeeId;
@@ -64,7 +62,6 @@ public class EmployeeHandler implements QueryHandler {
         }
         // 次に業務区分を保存
         saveWorkCategories(employeeId, workCategoryIds, editor);
-        saveOfficeMembers(employeeId, employeeOfficeIds, editor);
         return Map.of("id", employeeId);
     }
 
@@ -119,62 +116,6 @@ public class EmployeeHandler implements QueryHandler {
             insert.put("employeeWorkCategoryId", categoryId);
             insert.put("state", State.INITIAL.getCode());
             baseRepository.insert(Tables.EMPLOYEE_WORK_CATEGORY_MEMBER_BY_IDS, insert, editor);
-        }
-    }
-
-    private void saveOfficeMembers(Long employeeId, List<Integer> employeeOfficeIds, String editor){
-        List<Integer> selectedIds = employeeOfficeIds != null ? employeeOfficeIds: List.of();
-        QueryDefinition def = sqlProvider.get(QueryId.EMPLOYEE_OFFICE_MEMBER_LIST);
-        SelectRequest selectReq = new SelectRequest();
-        selectReq.setParams(Map.of("employeeId", employeeId));
-        List<Map<String,Object>> currentRows = queryExecutor.select(def, selectReq);
-        Map<Integer,Map<String,Object>> currentMap = new HashMap<>();
-        for(Map<String,Object> row : currentRows){
-            int officeId = number(row.get("officeId"));
-            currentMap.put(officeId, row);
-        }
-        /*
-        * 既存行
-        */
-        for(Map<String,Object> row : currentRows){
-            int officeId = number(row.get("officeId"));
-            int state = number(row.get("state"));
-            boolean selected = selectedIds.contains(officeId);
-            // 選択されたまま
-            if(selected && state == 0){
-                continue;
-            }
-            // 外されたまま
-            if(!selected && state == 9){
-                continue;
-            }
-            // 削除済みを再有効化
-            if(selected && state == 9){
-                baseRepository.reactivate(Tables.EMPLOYEE_OFFICE_MEMBER_BY_IDS, row.get("employeeOfficeMemberId"), row.get("version"), editor);
-                continue;
-            }
-            // 有効なものを外す
-            if(!selected && state == 0){
-                Map<String,Object> update = new HashMap<>();
-                update.put("employeeOfficeMemberId", row.get("employeeOfficeMemberId"));
-                update.put("version", row.get("version"));
-                update.put("state", State.DELETE.getCode());
-                baseRepository.update(Tables.EMPLOYEE_OFFICE_MEMBER_BY_IDS, update, editor);
-                continue;
-            }
-        }
-        /*
-        * 完全な新規
-        */
-        for(Integer officeId : selectedIds){
-            if(currentMap.containsKey(officeId)){
-                continue;
-            }
-            Map<String,Object> insert = new HashMap<>();
-            insert.put("employeeId", employeeId);
-            insert.put("officeId", officeId);
-            insert.put("state", State.INITIAL.getCode());
-            baseRepository.insert(Tables.EMPLOYEE_OFFICE_MEMBER_BY_IDS, insert, editor);
         }
     }
 

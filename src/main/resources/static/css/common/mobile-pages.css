@@ -1,13 +1,21 @@
 @charset "UTF-8";
 
 /* PCは分野別サイドバー、スマホのカテゴリートップはアイコンとハンバーガーを使う。 */
-.category-top-menu { display: none; }
-.shortcut-page h1 { margin: 0 0 1.5rem; font-size: 1.6rem; }
+.category-top-menu {
+    display: none;
+}
+
+.shortcut-page h1 {
+    margin: 0 0 1.5rem;
+    font-size: 1.6rem;
+}
+
 .shortcut-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(9rem, 12rem));
     gap: 1rem;
 }
+
 .shortcut-card {
     display: flex;
     flex-direction: column;
@@ -23,26 +31,59 @@
     font: inherit;
     cursor: pointer;
 }
-.shortcut-card img { width: 3rem; height: 3rem; object-fit: contain; }
-.shortcut-card:focus-visible { outline: 2px solid var(--theme-blue); outline-offset: 3px; }
+
+.shortcut-card img {
+    width: 3rem;
+    height: 3rem;
+    object-fit: contain;
+}
+
+.shortcut-card:focus-visible {
+    outline: 2px solid var(--theme-blue);
+    outline-offset: 3px;
+}
+
 @media (hover: hover) {
-    .shortcut-card:hover { background: var(--sidebar-select-bg); }
+    .shortcut-card:hover {
+        background: var(--sidebar-select-bg);
+    }
 }
+
 @media screen and (min-width: 561px) {
-    .shortcut-page .shortcut-grid { display: none; }
+    .shortcut-page .shortcut-grid {
+        display: none;
+    }
 }
+
 @media screen and (max-width: 560px) {
-    .normal-main:has(.shortcut-page) { grid-template-columns: minmax(0, 1fr); }
-    .normal-main:has(.shortcut-page) .category-detail-menu { display: none; }
-    .normal-main:has(.shortcut-page) .category-top-menu { display: block; }
-    .shortcut-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .shortcut-page { padding: 1rem; }
-    .shortcut-card { min-width: 0; }
+    .normal-main:has(.shortcut-page) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .normal-main:has(.shortcut-page) .category-detail-menu {
+        display: none;
+    }
+
+    .normal-main:has(.shortcut-page) .category-top-menu {
+        display: block;
+    }
+
+    .shortcut-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .shortcut-page {
+        padding: 1rem;
+    }
+
+    .shortcut-card {
+        min-width: 0;
+    }
 
     /* ページ固有の横並び指定より優先し、入力欄を縦に並べる。 */
     .page-input-header,
-    .page-input-header > div,
-    .page-input-header > div > div {
+    .page-input-header>div,
+    .page-input-header>div>div {
         display: grid !important;
         grid-template-columns: minmax(0, 1fr) !important;
         gap: .6rem !important;
@@ -50,24 +91,47 @@
         margin-left: 0 !important;
         margin-right: 0 !important;
     }
-    .page-input-header { padding: .5rem 0; }
+
+    .page-input-header {
+        padding: .5rem 0;
+    }
+
     .page-input-header :is(input, select, textarea) {
         min-width: 0 !important;
         max-width: 100%;
         width: 100%;
     }
-    .page-input-header input:is([type="checkbox"], [type="radio"]) { width: auto; }
-    .page-input-header .date-range { grid-template-columns: minmax(0, 1fr); }
+
+    .page-input-header input:is([type="checkbox"], [type="radio"]) {
+        width: auto;
+    }
+
+    .page-input-header .date-range {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
     /* スマホでは検索欄の下の新規・削除などの操作列を表示しない。 */
     .page-input-header .kebab-btns {
         display: none !important;
     }
-    .tab-panel.is-show:has(.page-input-header) { overflow: auto; min-height: 0; }
+
+    .tab-panel.is-show:has(.page-input-header) {
+        overflow: auto;
+        min-height: 0;
+    }
 }
 
-.category-home-link { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
+.category-home-link {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
 
 @media screen and (max-width: 560px) {
+
     /* 入力行の幅に合わせてカメラ画像が拡大しないようにする。 */
     .page-input-header button[data-action="barcode-scan"] {
         display: inline-flex !important;
@@ -78,39 +142,47 @@
         height: 3rem;
         justify-self: start;
     }
-    .page-input-header button[data-action="barcode-scan"] > img {
+
+    .page-input-header button[data-action="barcode-scan"]>img {
         width: 2rem !important;
         height: 2rem;
         object-fit: contain;
         padding: 0;
     }
-    :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01 .date-range > .form-parts:has(> .range-separator) {
+
+    :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01 .date-range>.form-parts:has(> .range-separator) {
         display: none;
     }
 }
 
 @media screen and (max-width: 560px) {
+
     /* コード入力と直後のカメラだけを同じ行に置く。 */
-    .page-input-header > div:has(> .form-parts > button[data-action="barcode-scan"]) {
+    .page-input-header>div:has(> .form-parts > button[data-action="barcode-scan"]) {
         grid-template-columns: minmax(0, 1fr) 3rem !important;
         align-items: end;
     }
-    .page-input-header > div:has(> .form-parts > button[data-action="barcode-scan"]) > * {
+
+    .page-input-header>div:has(> .form-parts > button[data-action="barcode-scan"])>* {
         grid-column: 1 / -1;
     }
-    .page-input-header > div > .form-parts:has(+ .form-parts > button[data-action="barcode-scan"]) {
+
+    .page-input-header>div>.form-parts:has(+ .form-parts > button[data-action="barcode-scan"]) {
         grid-column: 1;
     }
-    .page-input-header > div > .form-parts:has(> button[data-action="barcode-scan"]) {
+
+    .page-input-header>div>.form-parts:has(> button[data-action="barcode-scan"]) {
         grid-column: 2;
         align-self: end;
     }
-    .page-input-header .form-parts:has(> button[data-action="barcode-scan"]) > label {
+
+    .page-input-header .form-parts:has(> button[data-action="barcode-scan"])>label {
         display: none;
     }
 }
 
 @media screen and (max-width: 560px) {
+
     /* 日付は開始日・終了日から指定し、日・週・月の移動ボタンは隠す。 */
     .page-input-header .form-parts:has(> div > .date-move) {
         display: none !important;
@@ -119,103 +191,370 @@
 
 
 @media screen and (max-width: 560px) {
-    :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01 { container-type: inline-size; }
-    :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01 > div:has(> .date-range) {
+    :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01 {
+        container-type: inline-size;
+    }
+
+    :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01>div:has(> .date-range) {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: .5rem !important;
     }
-    :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01 > div > .date-range { display: contents !important; }
-    :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01 > div:has(> .date-range) > .form-parts { grid-column: 1 / -1; }
-    :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01 .date-range > .form-parts { min-width: 0; }
+
+    :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01>div>.date-range {
+        display: contents !important;
+    }
+
+    :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01>div:has(> .date-range)>.form-parts {
+        grid-column: 1 / -1;
+    }
+
+    :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01 .date-range>.form-parts {
+        min-width: 0;
+    }
+
     :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01 .date-range input {
         box-sizing: border-box;
         font-size: 16px;
         padding-left: .2rem;
         padding-right: .2rem;
     }
+
     @container (min-width: 340px) {
-        :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01 > div:has(> .date-range) {
+        :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01>div:has(> .date-range) {
             grid-template-columns: minmax(0, .8fr) repeat(2, minmax(0, 1.2fr)) !important;
         }
-        :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01 > div:has(> .date-range) > .form-parts:has(select) { grid-column: auto; }
+
+        :is(main[data-page$="/orderPage.js"], main[data-page$="/recyclePage.js"]) #header-01>div:has(> .date-range)>.form-parts:has(select) {
+            grid-column: auto;
+        }
     }
 }
 
 /* 折りたたみはスマホだけ。PCではすべての既存セルを表示する。 */
 @media screen and (max-width: 560px) {
+
     .mobile-collapsible-card:not(.mobile-card-expanded) .mobile-card-detail,
     .mobile-collapsible-card:not(.mobile-card-expanded) .mobile-card-secondary {
         display: none !important;
     }
-    .mobile-collapsible-card { cursor: pointer; }
-    .mobile-collapsible-card:focus-visible { outline: 2px solid var(--theme-blue); outline-offset: -2px; }
+
+    .mobile-collapsible-card {
+        cursor: pointer;
+    }
+
+    .mobile-collapsible-card:focus-visible {
+        outline: 2px solid var(--theme-blue);
+        outline-offset: -2px;
+    }
+
     main[data-page$="/orderPage.js"] #table-01 .mobile-collapsible-card:not(.mobile-card-expanded) td[data-field="title"]::before {
         content: "件名";
     }
+
     main[data-page$="/recyclePage.js"] .mobile-collapsible-card:not(.mobile-card-expanded) td[data-field="maker"]::before {
         content: "品目";
+    }
+
+    /* スマホ：通常フォームは1列を標準とする */
+    :where(#form-dialog-area .dialog-content > .form-row) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* 登録系フォームのダイアログ幅を画面内に収める */
+    :is(
+        main[data-page$="/employeePage.js"],
+        main[data-page$="/clientPage.js"],
+        main[data-page$="/partnerPage.js"]
+    ) #form-dialog-area .form-dialog {
+        width: min(40rem, calc(100vw - 1rem));
+        max-width: calc(100vw - 1rem);
+    }
+
+    /* 登録系フォームの内容幅を制限 */
+    :is(
+        main[data-page$="/employeePage.js"],
+        main[data-page$="/clientPage.js"],
+        main[data-page$="/partnerPage.js"]
+    ) #form-dialog-area .dialog-content {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    /* 登録系フォームの入力部品が横にはみ出すのを防止 */
+    :is(
+        main[data-page$="/employeePage.js"],
+        main[data-page$="/clientPage.js"],
+        main[data-page$="/partnerPage.js"]
+    ) #form-dialog-area :is(.form-parts, input, select, textarea) {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
     }
 }
 
 /* カテゴリー画面の見出しとカードを中央へ配置する。 */
-.shortcut-page { text-align: center; }
-.shortcut-grid { justify-content: center; max-width: 64rem; margin-inline: auto; }
-
-.mobile-read-only :is([data-mobile-write], [data-action~="create"], [data-action~="delete"], [data-action~="save"], [data-action~="bulkEdit"], [data-action~="delete-order-item"], [data-action~="delete-order-work"], #order-pdf-file-button, #add-item-btn, #add-work-btn, [data-attachment-action="create-group"]) { display: none !important; }
-.mobile-read-only #form-dialog-area [name="submitBtn"] { display: none !important; }
-.mobile-read-only #form-dialog-area :is(input, select, textarea):disabled { opacity: 1; color: inherit; -webkit-text-fill-color: currentColor; }
-.mobile-read-only .attachment-drop-zone { display: none !important; }
-
-@media (max-width: 560px), (pointer: coarse) and (max-width: 960px) {
-    main[data-page$="/recyclePage.js"] > .tab-area > .tab-menu { overflow-x: auto; gap: .25rem; flex-wrap: nowrap; }
-    main[data-page$="/recyclePage.js"] > .tab-area > .tab-menu > li { flex: 1 0 auto; min-height: 44px; padding: .75rem 1rem; }
-    main[data-page$="/recyclePage.js"] button[name="submitBtn"] { min-height: 48px; font-size: 1.1rem; }
-    main[data-page$="/productPage.js"] #table-header-02 { display: none; }
-    main[data-page$="/productPage.js"] #table-02 tr[name="data-row"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; gap: .75rem; padding: 1rem; margin-bottom: .75rem; border: 1px solid var(--line); border-radius: .75rem; }
-    main[data-page$="/productPage.js"] #table-02 td { white-space: normal; overflow-wrap: anywhere; padding: 0; }
-    main[data-page$="/productPage.js"] #table-02 td[name="chk-cell"] { display: none; }
-    main[data-page$="/productPage.js"] #table-02 td[data-field="date"] { grid-column: 1 / -1; width: 100%; }
-    main[data-page$="/productPage.js"] [data-action="arrival-item"] { display: block; width: 100%; min-height: 48px; font-size: 1.1rem; }
+.shortcut-page {
+    text-align: center;
 }
 
-@media (max-width: 560px), (pointer: coarse) and (max-width: 960px) {
-    main[data-page$="/recyclePage.js"] #table-01 td[name="chk-cell"] { display: none !important; }
+.shortcut-grid {
+    justify-content: center;
+    max-width: 64rem;
+    margin-inline: auto;
 }
 
-.mobile-order-detail { display: none; }
-@media (max-width: 560px), (pointer: coarse) and (max-width: 960px) {
-    /* 操作列は原則検索ボックスだけ。許可済みのリサイクル操作は残す。 */
-    main[data-page$="/orderPage.js"] td.mobile-order-detail { display: block; grid-column: 1 / -1; }
-    main[data-page$="/orderPage.js"] .mobile-order-detail button { width: 100%; min-height: 44px; }
-    main[data-page$="/orderPage.js"] #form-01 { width: min(50rem, calc(100vw - 1rem)); height: 90dvh; }
-    main[data-page$="/orderPage.js"] #form-01 .tab-menu { overflow-x: auto; flex-wrap: nowrap; }
-    main[data-page$="/orderPage.js"] #form-01 .tab-menu-item { flex: 1 0 auto; min-height: 44px; padding: .75rem; }
-    #form-01 #tab-11 > .form-row,
-    #form-01 #tab-11 > .form-row > div:not(.form-parts) { grid-template-columns: minmax(0, 1fr); }
-    main[data-page$="/orderPage.js"] #form-01 :is(input, select, textarea) { min-width: 0; max-width: 100%; }
+.mobile-read-only :is([data-mobile-write], [data-action~="create"], [data-action~="delete"], [data-action~="save"], [data-action~="bulkEdit"], [data-action~="delete-order-item"], [data-action~="delete-order-work"], #order-pdf-file-button, #add-item-btn, #add-work-btn, [data-attachment-action="create-group"]) {
+    display: none !important;
+}
 
-    .normal-table:has(.mobile-registration-card) { height: auto; }
-    .normal-table:has(.mobile-registration-card) thead { display: none; }
-    .normal-table:has(.mobile-registration-card) tbody { min-width: 0; }
-    .normal-table tr.mobile-registration-card { display: grid; grid-template-columns: minmax(0, 1fr); height: auto; min-width: 0; padding: 1rem; margin: 0 0 .75rem; gap: .5rem; border: 1px solid var(--line); border-radius: .75rem; }
-    .mobile-registration-card > td { display: block; white-space: normal; overflow-wrap: anywhere; padding: 0; }
-    .mobile-registration-card > :is(.mobile-registration-extra, [name="chk-cell"]),
-    .mobile-registration-card .kana, .mobile-registration-card br { display: none !important; }
-    .mobile-registration-card > :is([data-field="nameKana"], [data-field="fullNameKana"], [data-field="name"], [data-field="itemName"], [data-field="workName"]) { font-weight: bold; font-size: 1.1rem; }
-    .mobile-registration-card > :is([data-field="phoneNumber"], [data-field="telNumber"])::before { content: "電話："; }
-    .mobile-registration-card > [data-field="companyName"]::before { content: "会社："; }
-    .mobile-registration-card > [data-field="officeName"]::before { content: "所属："; }
+.mobile-read-only #form-dialog-area [name="submitBtn"] {
+    display: none !important;
+}
 
-    main[data-page$="/recyclePage.js"] #header-02 > div > :is([data-resolve="item-code"], [data-query-id="recycleMakerList"]) {
-        display: grid !important; grid-template-columns: 5rem minmax(0, 1fr) !important; gap: .5rem !important; align-items: end;
+.mobile-read-only #form-dialog-area :is(input, select, textarea):disabled {
+    opacity: 1;
+    color: inherit;
+    -webkit-text-fill-color: currentColor;
+}
+
+.mobile-read-only .attachment-drop-zone {
+    display: none !important;
+}
+
+@media (max-width: 560px),
+(pointer: coarse) and (max-width: 960px) {
+    main[data-page$="/recyclePage.js"]>.tab-area>.tab-menu {
+        overflow-x: auto;
+        gap: .25rem;
+        flex-wrap: nowrap;
     }
-    main[data-page$="/recyclePage.js"] #header-02 .form-parts:has(> #use-date02) { width: 11rem; max-width: 100%; justify-self: start; }
-    main[data-page$="/recyclePage.js"] #header-02 .skip-area { display: flex !important; flex-wrap: wrap; gap: .5rem 1rem !important; }
-    main[data-page$="/recyclePage.js"] #header-02 .skip-item { display: inline-flex !important; align-items: center; gap: .35rem; min-height: 36px; white-space: nowrap; }
-    main[data-page$="/recyclePage.js"] #header-02 .skip-item input { width: auto !important; margin: 0; }
+
+    main[data-page$="/recyclePage.js"]>.tab-area>.tab-menu>li {
+        flex: 1 0 auto;
+        min-height: 44px;
+        padding: .75rem 1rem;
+    }
+
+    main[data-page$="/recyclePage.js"] button[name="submitBtn"] {
+        min-height: 48px;
+        font-size: 1.1rem;
+    }
+
+    main[data-page$="/productPage.js"] #table-header-02 {
+        display: none;
+    }
+
+    main[data-page$="/productPage.js"] #table-02 tr[name="data-row"] {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        height: auto;
+        gap: .75rem;
+        padding: 1rem;
+        margin-bottom: .75rem;
+        border: 1px solid var(--line);
+        border-radius: .75rem;
+    }
+
+    main[data-page$="/productPage.js"] #table-02 td {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        padding: 0;
+    }
+
+    main[data-page$="/productPage.js"] #table-02 td[name="chk-cell"] {
+        display: none;
+    }
+
+    main[data-page$="/productPage.js"] #table-02 td[data-field="date"] {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    main[data-page$="/productPage.js"] [data-action="arrival-item"] {
+        display: block;
+        width: 100%;
+        min-height: 48px;
+        font-size: 1.1rem;
+    }
 }
 
-@media (max-width: 560px), (pointer: coarse) and (max-width: 960px) {
+@media (max-width: 560px),
+(pointer: coarse) and (max-width: 960px) {
+    main[data-page$="/recyclePage.js"] #table-01 td[name="chk-cell"] {
+        display: none !important;
+    }
+}
+
+.mobile-order-detail {
+    display: none;
+}
+
+@media (max-width: 560px),
+(pointer: coarse) and (max-width: 960px) {
+
+    /* 操作列は原則検索ボックスだけ。許可済みのリサイクル操作は残す。 */
+    main[data-page$="/orderPage.js"] td.mobile-order-detail {
+        display: block;
+        grid-column: 1 / -1;
+    }
+
+    main[data-page$="/orderPage.js"] .mobile-order-detail button {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    main[data-page$="/orderPage.js"] #form-01 {
+        width: min(50rem, calc(100vw - 1rem));
+        height: 90dvh;
+    }
+
+    main[data-page$="/orderPage.js"] #form-01 .tab-menu {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+    }
+
+    main[data-page$="/orderPage.js"] #form-01 .tab-menu-item {
+        flex: 1 0 auto;
+        min-height: 44px;
+        padding: .75rem;
+    }
+
+    #form-01 #tab-11>.form-row,
+    #form-01 #tab-11>.form-row>div:not(.form-parts) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    main[data-page$="/orderPage.js"] #form-01 :is(input, select, textarea) {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+/* 登録系スマホ一覧：テーブルをカード表示にする */
+.normal-table:has(.mobile-registration-card) {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.normal-table:has(.mobile-registration-card) thead {
+    display: none;
+}
+
+/* スクロールバーとカードが重ならないよう余白を確保 */
+.normal-table:has(.mobile-registration-card) tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding-right: .5rem;
+    box-sizing: border-box;
+}
+
+/* 登録系スマホカード：縦1列で表示 */
+.normal-table tbody tr.mobile-registration-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    padding: 1rem;
+    margin: 0 0 .75rem;
+    gap: .5rem;
+    border: 1px solid var(--line) !important;
+    border-radius: .75rem;
+    box-sizing: border-box;
+    box-shadow: none;
+}
+
+/* PCテーブルの列幅・文字省略をスマホでは解除 */
+.mobile-registration-card > td {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+    padding: 0;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    overflow-wrap: anywhere;
+}
+
+/* 不要な列やふりがなを非表示 */
+.mobile-registration-card > :is(.mobile-registration-extra, [name="chk-cell"]),
+.mobile-registration-card .kana,
+.mobile-registration-card br {
+    display: none !important;
+}
+
+/* 氏名・商品名などを強調 */
+.mobile-registration-card > :is(
+    [data-field="nameKana"],
+    [data-field="fullNameKana"],
+    [data-field="name"],
+    [data-field="itemName"],
+    [data-field="workName"]
+) {
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+/* 項目名を表示 */
+.mobile-registration-card > :is([data-field="phoneNumber"], [data-field="telNumber"])::before {
+    content: "電話：";
+}
+
+.mobile-registration-card > [data-field="companyName"]::before {
+    content: "会社：";
+}
+
+.mobile-registration-card > [data-field="officeName"]::before {
+    content: "所属：";
+}
+
+    main[data-page$="/recyclePage.js"] #header-02>div> :is([data-resolve="item-code"], [data-query-id="recycleMakerList"]) {
+        display: grid !important;
+        grid-template-columns: 5rem minmax(0, 1fr) !important;
+        gap: .5rem !important;
+        align-items: end;
+    }
+
+    main[data-page$="/recyclePage.js"] #header-02 .form-parts:has(> #use-date02) {
+        width: 11rem;
+        max-width: 100%;
+        justify-self: start;
+    }
+
+    main[data-page$="/recyclePage.js"] #header-02 .skip-area {
+        display: flex !important;
+        flex-wrap: wrap;
+        gap: .5rem 1rem !important;
+    }
+
+    main[data-page$="/recyclePage.js"] #header-02 .skip-item {
+        display: inline-flex !important;
+        align-items: center;
+        gap: .35rem;
+        min-height: 36px;
+        white-space: nowrap;
+    }
+
+    main[data-page$="/recyclePage.js"] #header-02 .skip-item input {
+        width: auto !important;
+        margin: 0;
+    }
+}
+
+@media (max-width: 560px),
+(pointer: coarse) and (max-width: 960px) {
+
     main[data-page$="/recyclePage.js"] #header-01 .kebab-btns,
-    main[data-page$="/recyclePage.js"] #form-dialog-area [name="submitBtn"] { display: none !important; }
+    main[data-page$="/recyclePage.js"] #form-dialog-area [name="submitBtn"] {
+        display: none !important;
+    }
 }

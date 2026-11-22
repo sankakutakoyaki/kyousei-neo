@@ -6,6 +6,8 @@ public class Tables {
 
         public static final TableMeta COMPANY_BY_IDS =  new TableMeta("companies", "companyId", "state", "version");
         public static final TableMeta EMPLOYEE_BY_IDS = new TableMeta("employees", "employeeId", "state", "version");
+        // アルバイト給与条件（適用開始日ごとに履歴を保持）
+        public static final TableMeta EMPLOYEE_PAY_CONDITION_BY_IDS = new TableMeta("employee_pay_conditions", "employeePayConditionId", "state", "version");
         public static final TableMeta VEHICLE_BY_IDS = new TableMeta("vehicles", "vehicleId", "state", "version");
         public static final TableMeta DAILY_CREW_BY_IDS = new TableMeta("daily_crews", "dailyCrewId", "state", "version");
         public static final TableMeta DAILY_CREW_MEMBER_BY_IDS = new TableMeta("daily_crew_members", "dailyCrewMemberId", "state", "version");
@@ -26,7 +28,6 @@ public class Tables {
         public static final TableMeta WORK_MASTER_BY_IDS = new TableMeta("work_masters", "workMasterId", "state", "version");
         public static final TableMeta EMPLOYEE_WORK_CATEGORY_BY_IDS = new TableMeta("employee_work_categories", "employeeWorkCategoryId", "state", "version");
         public static final TableMeta EMPLOYEE_WORK_CATEGORY_MEMBER_BY_IDS = new TableMeta("employee_work_category_members", "employeeWorkCategoryMemberId", "state", "version");
-        public static final TableMeta EMPLOYEE_OFFICE_MEMBER_BY_IDS = new TableMeta("employee_office_members", "employeeOfficeMemberId", "state", "version");
         public static final TableMeta ORDER_IMPORT_BY_IDS = new TableMeta("order_imports", "orderImportId", "state", "version");
         public static final TableMeta AI_DOCUMENT_REVIEW_BY_IDS = new TableMeta("ai_document_reviews", "documentAiReviewId", "state", "version");
 

@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.stereotype.Repository;
 
 import com.kyouseipro.neo.common.enums.code.EmployeeCategory;
+import com.kyouseipro.neo.common.enums.code.CompanyCategory;
 import com.kyouseipro.neo.common.enums.code.State;
 import com.kyouseipro.neo.domain.management.timeworks.model.OriginalTimework;
 import com.kyouseipro.neo.domain.management.timeworks.model.TimeworkListItem;
@@ -426,15 +427,65 @@ public class TimeworkRepository {
                 AND state = ?
                 ORDER BY timework_edit_id DESC
             ) te
+
+            /* シフト画面と同じ並び順に必要な情報を取得 */
+            LEFT JOIN companies c
+                ON c.company_id = e.company_id
+                AND c.state = ?
+            LEFT JOIN employee_positions ep
+                ON ep.employee_position_id = e.employee_position_id
+                AND ep.state = ?
+            OUTER APPLY (
+                /* 業務区分の優先順位を社員ごとに1件へ集約 */
+                SELECT MIN(CASE
+                    WHEN m.employee_work_category_id = 1 THEN 1
+                    WHEN m.employee_work_category_id = 2 THEN 2
+                    WHEN m.employee_work_category_id = 3 THEN 3
+                    ELSE 9
+                END) AS work_order
+                FROM employee_work_category_members m
+                WHERE m.employee_id = e.employee_id
+                    AND m.state = ?
+            ) wc
             WHERE e.state = ?
-            ORDER BY es.office_id, e.full_name
+            ORDER BY
+                es.office_id,
+                /* 社員 → アルバイト → 協力会社 */
+                CASE
+                    WHEN c.category = ? AND e.category = ? THEN 0
+                    WHEN c.category = ? AND e.category = ? THEN 1
+                    ELSE 2
+                END,
+                /* 部長～係長を先に表示 */
+                CASE WHEN ep.display_order < 50 THEN 0 ELSE 1 END,
+                /* 管理職は役職順 */
+                CASE WHEN ep.display_order < 50
+                    THEN ep.display_order ELSE 9999 END,
+                /* 主任以下は配送 → 工事 → 事務 */
+                CASE
+                    WHEN ep.display_order >= 50
+                        OR e.employee_position_id IS NULL
+                    THEN COALESCE(wc.work_order, 9)
+                    ELSE 0
+                END,
+                /* 同じ業務区分内では主任を優先 */
+                COALESCE(ep.display_order, 9999),
+                c.name,
+                e.full_name,
+                e.employee_id
             """;
 
         return sqlRepository.queryList(sql, (ps, ignored) -> {
             ps.setObject(1, workDate);
-            for (int i = 2; i <= 6; i++) {
+            // シフト・勤怠・会社・役職・業務区分の有効状態
+            for (int i = 2; i <= 9; i++) {
                 ps.setInt(i, State.INITIAL.getCode());
             }
+            // シフト画面と同じ雇用区分の優先順位
+            ps.setInt(10, CompanyCategory.OWN.getCode());
+            ps.setInt(11, EmployeeCategory.FULLTIME.getCode());
+            ps.setInt(12, CompanyCategory.OWN.getCode());
+            ps.setInt(13, EmployeeCategory.PARTTIME.getCode());
         }, rs -> new TimeworkListItem(
             rs.getLong("timework_id"),
             rs.getLong("employee_id"),

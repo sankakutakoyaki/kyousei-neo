@@ -356,7 +356,6 @@ export class FormController {
 
         const formChanged = this.hasChanges();
         const additionalChanged = this.hasAdditionalChanges?.() ?? false;
-
         if(!this.currentEntity?.[this.idKey]){
             return (formChanged && this.hasValidInput()) || additionalChanged;
         }

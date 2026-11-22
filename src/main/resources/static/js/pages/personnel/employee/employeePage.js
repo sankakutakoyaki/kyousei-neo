@@ -5,6 +5,7 @@ import { initPageCache } from "../../../bootstrap/initPageCache.js";
 import { createEmployeeColumns } from "./columns.js";
 import { createEmployeePage } from "../createEmployeePage.js";
 import { registerController } from "../../../application/controllerRegistry.js";
+import { loadEmployeePayConditions, initEmployeePayCondition} from "./employeePayCondition.js";
 
 export async function init() {
     await initCommon();
@@ -43,10 +44,19 @@ export const parttimeEmployeePage = () =>
         components: {combo: true},
         tableId: "table-02",
         footerId: "footer-02",
-        formId: "form-01",
+        formId: "form-02",
         columns: createEmployeeColumns(),
         submitText: "保存",
         cancelText: "キャンセル",
         category: APP.cache.common.employeeCategory.PARTTIME,
-        companyId: APP.cache.page.companyId
+        companyId: APP.cache.page.companyId,
+        // アルバイトの給与条件を初期化
+        onOpen: async (data) => {
+            const employeeId = data?.employeeId;
+            const payTab = document.querySelector('#form-02 [data-tab="parttime-pay-tab"]');
+            if (payTab) payTab.hidden = !employeeId;
+
+            initEmployeePayCondition(employeeId);
+            await loadEmployeePayConditions(employeeId);
+        },
     });

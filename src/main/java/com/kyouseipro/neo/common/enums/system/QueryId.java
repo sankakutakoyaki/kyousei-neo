@@ -20,7 +20,9 @@ public enum QueryId {
     EMPLOYEE_RESOLVE("employeeResolve"),
     EMPLOYEE_WORK_CATEGORY_LIST("employeeWorkCategoryList"),
     EMPLOYEE_WORK_CATEGORY_MEMBER_LIST("employeeWorkCategoryMemberList"),
-    EMPLOYEE_OFFICE_MEMBER_LIST("employeeOfficeMemberList"),
+    // アルバイト給与条件
+    EMPLOYEE_PAY_CONDITION_DETAIL("employeePayConditionDetail"),
+    EMPLOYEE_PAY_CONDITION_SAVE("employeePayConditionSave"),
 
     // ===== office =====
     OFFICE_DETAIL("officeDetail"),

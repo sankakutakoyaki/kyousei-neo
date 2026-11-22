@@ -61,106 +61,94 @@
 #form-01 {
     & .dialog-content {
         width: 40rem;
-        & >.form-row {
+        & > .form-row {
             display: grid;
             gap: .3rem;
-            /* width: 100%; */
-        }
-        & >.form-row:nth-of-type(1) {
-            grid-template-columns: minmax(10rem, auto);
-        }
-        & >.form-row:nth-of-type(2) {
-            width: 100%;
-            grid-template-columns: 1fr;
-        }
-        & >.form-row:nth-of-type(3) {
-            width: 100%;
-            grid-template-columns: 1fr;
-        }
-        & >.form-row:nth-of-type(4) {
-            grid-template-columns: 12rem 12rem;
-        }
-        & >.form-row:nth-of-type(5) {
-            width: 100%;
-            grid-template-columns: 8rem 1fr;
-        }
-        & >.form-row:nth-of-type(6) {
-            width: 100%;
-            grid-template-columns: 1fr;
-        }
-        & >.form-row:nth-of-type(7) {
-            width: 100%;
-            grid-template-columns: 1fr auto;
         }
     }
 }
 
+/* PC：取引先登録フォームの項目配置 */
+@media (min-width: 561px) {
+    #form-01 .dialog-content {
+        & > .form-row:nth-of-type(1) { grid-template-columns: minmax(10rem, auto); }
+        & > .form-row:nth-of-type(2) { grid-template-columns: 1fr; width: 100%; }
+        & > .form-row:nth-of-type(3) { grid-template-columns: 1fr; width: 100%; }
+        & > .form-row:nth-of-type(4) { grid-template-columns: 12rem 12rem; }
+        & > .form-row:nth-of-type(5) { grid-template-columns: 8rem 1fr; width: 100%; }
+        & > .form-row:nth-of-type(6) { grid-template-columns: 1fr; width: 100%; }
+        & > .form-row:nth-of-type(7) { grid-template-columns: 1fr auto; width: 100%; }
+    }
+}
+
+/* 支店登録フォームの共通設定 */
 #form-02 {
     & .dialog-content {
         width: 40rem;
-        & >.form-row {
+        & > .form-row {
             display: grid;
             gap: .3rem;
-        }
-        & >.form-row:nth-of-type(1) {
-            grid-template-columns: minmax(10rem, auto);
-        }
-        & >.form-row:nth-of-type(2) {
-            width: 100%;
-            grid-template-columns: 1fr;
-        }
-        & >.form-row:nth-of-type(3) {
-            width: 100%;
-            grid-template-columns: 1fr;
-        }
-        & >.form-row:nth-of-type(4) {
-            grid-template-columns: 12rem 12rem;
-        }
-        & >.form-row:nth-of-type(5) {
-            width: 100%;
-            grid-template-columns: 8rem 1fr;
-        }
-        & >.form-row:nth-of-type(6) {
-            width: 100%;
-            grid-template-columns: 1fr;
         }
     }
 }
 
-#form-03 {
-    & .dialog-content {
+/* PC：支店登録フォームの項目配置 */
+@media (min-width: 561px) {
+    #form-02 .dialog-content {
+        & > .form-row:nth-of-type(1) { grid-template-columns: minmax(10rem, auto); }
+        & > .form-row:nth-of-type(2) { grid-template-columns: 1fr; width: 100%; }
+        & > .form-row:nth-of-type(3) { grid-template-columns: 1fr; width: 100%; }
+        & > .form-row:nth-of-type(4) { grid-template-columns: 12rem 12rem; }
+        & > .form-row:nth-of-type(5) { grid-template-columns: 8rem 1fr; width: 100%; }
+        & > .form-row:nth-of-type(6) { grid-template-columns: 1fr; width: 100%; }
+    }
+}
+
+/* 営業担当者フォームの共通設定 */
+#form-03 .dialog-content {
+    & > .form-row {
+        display: grid;
+        gap: .3rem;
+    }
+}
+
+/* PC：営業担当者フォームの項目配置 */
+@media (min-width: 561px) {
+    #form-03 .dialog-content {
         min-width: 35rem;
-        & >.form-row {
-            display: grid;
-            gap: .3rem;
-        }
-        & >.form-row:nth-of-type(1) {
+
+        & > .form-row:nth-of-type(1),
+        & > .form-row:nth-of-type(2),
+        & > .form-row:nth-of-type(4) {
             width: 100%;
             grid-template-columns: 1fr;
-            /* grid-template-columns: minmax(10rem, auto) minmax(10rem, auto); */
         }
-        /* & >.form-row:nth-of-type(2) {
-            grid-template-columns: minmax(10rem, auto);
-        } */
-        & >.form-row:nth-of-type(2) {
-            width: 100%;
-            grid-template-columns: 1fr;
-            & >.form-row:nth-of-type(1) {
-                width: 100%;
-                grid-template-columns: 1fr 1fr;
-            }
-            & >.form-row:nth-of-type(2) {
-                width: 100%;
-                grid-template-columns: 1fr 1fr;
-            }
-        }
-        & >.form-row:nth-of-type(3) {
+
+        & > .form-row:nth-of-type(3) {
             width: 100%;
             grid-template-columns: 12rem 1fr;
         }
-        & >.form-row:nth-of-type(4) {
+
+        /* 氏名・かなの内部配置 */
+        & > .form-row:nth-of-type(2) > .form-row {
             width: 100%;
-            grid-template-columns: 1fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
+    }
+}
+
+/* スマホ：営業担当者の氏名・かなを縦に配置 */
+@media (max-width: 560px) {
+    #form-03 .dialog-content > .form-row.flex-area {
+        display: grid;
+        width: 100%;
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* 姓・名、せい・めいはそれぞれ横2列 */
+    #form-03 .dialog-content .flex-area {
+        min-width: 0;
+        max-width: 100%;
     }
 }

@@ -37,7 +37,13 @@ export const EmployeeRepository = {
         return await RequestClient.request({queryId: "employeeWorkCategoryMemberList", params});
     },
 
-    async findOfficeMembers(params) {
-        return await RequestClient.request({queryId: "employeeOfficeMemberList", params});
+    // アルバイトの給与条件履歴を取得
+    async findPayConditions(params) {
+        return await RequestClient.request({queryId: "employeePayConditionDetail", params});
+    },
+
+    // アルバイトの給与条件を保存
+    async savePayCondition(params) {
+        return await RequestClient.request({queryId: "employeePayConditionSave", params});
     },
 };

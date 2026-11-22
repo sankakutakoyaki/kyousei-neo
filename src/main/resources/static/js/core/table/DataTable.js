@@ -240,23 +240,42 @@ export class DataTable {
             row.classList.add("selected");
             this.currentRowId = row.dataset.id;
             this.controller?.updateButtons();
+            // 登録系スマホカードは1回タップで編集フォームを開く
+            if (window.matchMedia("(max-width: 560px)").matches
+                    && row.classList.contains("mobile-registration-card")
+                    && this.onDoubleClick
+                    && !e.target.closest("button, a, input, select, textarea")) {
 
+                const item = this.model.findById(row.dataset.id);
+
+                // フォームを開く前に行選択を解除
+                row.classList.remove("selected");
+                this.currentRowId = null;
+                this.controller?.updateButtons();
+
+                this.onDoubleClick(item, row, e);
+                return;
+            }
             if(this.onRowClick){
                 const id = row.dataset.id;
                 const item = this.model.findById(id);
                 this.onRowClick(item, row, e);
             }
         });
-        // ダブルクリック
-        this.listen(this.tableEl, "dblclick",(e)=>{
+        // ダブルクリックで編集画面を開く際は行選択を解除
+        this.listen(this.tableEl, "dblclick", (e) => {
             const row = e.target.closest("[data-id]");
-            if(!row) return;
+            if (!row || !this.onDoubleClick) return;
 
-            if(this.onDoubleClick){
-                const id = row.dataset.id;
-                const item = this.model.findById(id);
-                this.onDoubleClick(item, row, e);
-            }
+            const id = row.dataset.id;
+            const item = this.model.findById(id);
+
+            // クリックによる選択状態を解除
+            this.tableEl.querySelectorAll(".selected").forEach(r => r.classList.remove("selected"));
+            this.currentRowId = null;
+            this.controller?.updateButtons();
+
+            this.onDoubleClick(item, row, e);
         });
     }
 

@@ -11,6 +11,8 @@ import com.kyouseipro.neo.common.enums.code.BloodType;
 import com.kyouseipro.neo.common.enums.code.CompanyCategory;
 import com.kyouseipro.neo.common.enums.code.EmployeeCategory;
 import com.kyouseipro.neo.common.enums.code.Gender;
+import com.kyouseipro.neo.common.enums.code.PayType;
+import com.kyouseipro.neo.common.enums.code.PaymentMethod;
 import com.kyouseipro.neo.common.enums.code.State;
 import com.kyouseipro.neo.common.enums.util.EnumUtil;
 import com.kyouseipro.neo.domain.corporation.api.company.CompanyRepository;
@@ -54,7 +56,10 @@ public class PersonnelPageController {
                 "officeComboList", officeService.findComboByCategory(CompanyCategory.OWN.getCode()),
                 "employeePositionComboList", employeePositionRepository.findCombo(),
                 "genderComboList", EnumUtil.toCombo(Gender.class),
-                "bloodTypeComboList", EnumUtil.toCombo(BloodType.class)
+                "bloodTypeComboList", EnumUtil.toCombo(BloodType.class),
+                // アルバイト給与条件の選択肢
+                "payTypeComboList", EnumUtil.toCombo(PayType.class),
+                "paymentMethodComboList", EnumUtil.toCombo(PaymentMethod.class)
             )
         );
     }

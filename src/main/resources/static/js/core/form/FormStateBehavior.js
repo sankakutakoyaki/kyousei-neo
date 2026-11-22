@@ -27,6 +27,16 @@ export const FormStateBehavior = {
             const oldValue = currentEntity?.[key];
             const current = normalize(v ?? null);
             const old = normalize(oldValue ?? null);
+
+            // 0を未設定として扱う項目は、変更検知でも0と空欄を同一視する
+            const zeroAsEmpty = el.dataset.zeroAsBlank === "true"
+                || el.dataset.zeroToNull === "true";
+
+            if(zeroAsEmpty
+                && (current === null || current === "0" || current === 0)
+                && (old === null || old === "0" || old === 0)){
+                continue;
+            }
             if(current !== old){
                 return true;
             }
