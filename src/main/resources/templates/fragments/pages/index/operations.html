@@ -7,13 +7,8 @@
     </div>
     <main class="normal-body shortcut-page" layout:fragment="content">
         <h1>運行</h1>
-        <nav class="shortcut-grid" aria-label="運行メニュー">
-            <button type="button" class="shortcut-card" data-link="/vehicles" data-target="body">
-                <img th:src="@{/icons/sales.png}" alt=""><span>車両</span>
-            </button>
-            <button type="button" class="shortcut-card" data-link="/dispatch" data-target="body">
-                <img th:src="@{/icons/sales.png}" alt=""><span>配車</span>
-            </button>
+        <nav class="shortcut-grid" aria-label="運行メニュー" th:with="menuCards=true">
+            <th:block th:replace="~{fragments/common/menu :: operationsFragment}"></th:block>
         </nav>
         <div id="form-dialog-area"></div>
         <div id="dialog-area"></div>

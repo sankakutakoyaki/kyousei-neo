@@ -7,15 +7,8 @@
     </div>
     <main class="normal-body shortcut-page" layout:fragment="content">
         <h1>管理</h1>
-        <nav class="shortcut-grid" aria-label="管理メニュー">
-            <button type="button" class="shortcut-card" sec:authorize="!hasAnyAuthority('APPROLE_office')"
-                data-link="/timeworks" data-target="body">
-                <img th:src="@{/icons/clock2.png}" alt=""><span>勤怠</span>
-            </button>
-            <button type="button" class="shortcut-card" sec:authorize="!hasAnyAuthority('APPROLE_office')"
-                data-link="/employeeshifts" data-target="body">
-                <img th:src="@{/icons/schedule.png}" alt=""><span>シフト</span>
-            </button>
+        <nav class="shortcut-grid" aria-label="管理メニュー" th:with="menuCards=true">
+            <th:block th:replace="~{fragments/common/menu :: managementFragment}"></th:block>
         </nav>
         <div id="form-dialog-area"></div>
         <div id="dialog-area"></div>

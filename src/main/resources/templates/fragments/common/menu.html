@@ -14,76 +14,186 @@
     </div>
 </div>
 
+<!-- 項目名・リンク・アイコン・表示権限は以下で一元管理します。 -->
+<!-- menuCards=true の呼び出しではアイコン、それ以外ではサイドメニューを表示します。 -->
 <div th:fragment="registFragment" th:remove="tag">
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item sp-style" data-path="/" data-target="layout">
+    <div th:if="${menuCards != true}" sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item sp-style" data-path="/" data-target="layout">
         <img th:src="@{/icons/home.png}"><span>ホーム</span>
     </div>
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item" data-path="/employee" >
-        <img th:src="@{/icons/person.png}"><span>従業員</span>
-    </div>
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item" data-path="/partner" >
-        <img th:src="@{/icons/partner.png}"><span>パートナー</span>
-    </div>
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item" data-path="/client">
-        <img th:src="@{/icons/buillding.png}"><span>取引先</span>
-    </div>
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item" data-path="/recyclemaker">
-        <img th:src="@{/icons/recycle.png}"><span>製造業者</span>
-    </div>
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item" data-path="/master">
-        <img th:src="@{/icons/master.png}"><span>マスター</span>
-    </div>
+    <th:block sec:authorize="!hasAnyAuthority('APPROLE_office')">
+        <th:block th:replace="~{fragments/common/menu :: itemFragment(${
+            {
+                'text': '従業員',
+                'path': '/employee',
+                'icon': '/icons/person.png',
+                'target': 'body'
+            }
+        })}"></th:block>
+    </th:block>
+    <th:block sec:authorize="!hasAnyAuthority('APPROLE_office')">
+        <th:block th:replace="~{fragments/common/menu :: itemFragment(${
+            {
+                'text': 'パートナー',
+                'path': '/partner',
+                'icon': '/icons/partner.png',
+                'target': 'body'
+            }
+        })}"></th:block>
+    </th:block>
+    <th:block sec:authorize="!hasAnyAuthority('APPROLE_office')">
+        <th:block th:replace="~{fragments/common/menu :: itemFragment(${
+            {
+                'text': '取引先',
+                'path': '/client',
+                'icon': '/icons/buillding.png',
+                'target': 'body'
+            }
+        })}"></th:block>
+    </th:block>
+    <th:block sec:authorize="!hasAnyAuthority('APPROLE_office')">
+        <th:block th:replace="~{fragments/common/menu :: itemFragment(${
+            {
+                'text': '製造業者',
+                'path': '/recyclemaker',
+                'icon': '/icons/recycle.png',
+                'target': 'body'
+            }
+        })}"></th:block>
+    </th:block>
+    <th:block sec:authorize="!hasAnyAuthority('APPROLE_office')">
+        <th:block th:replace="~{fragments/common/menu :: itemFragment(${
+            {
+                'text': 'マスター',
+                'path': '/master',
+                'icon': '/icons/master.png',
+                'target': 'body'
+            }
+        })}"></th:block>
+    </th:block>
 </div>
 
 <div th:fragment="businessFragment" th:remove="tag">
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item sp-style" data-path="/" data-target="layout">
+    <div th:if="${menuCards != true}" sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item sp-style" data-path="/" data-target="layout">
         <img th:src="@{/icons/home.png}"><span>ホーム</span>
     </div>
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item" data-path="/order" data-target="body">
-        <img th:src="@{/icons/sales.png}"><span>受注</span>
-    </div>
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item" data-path="/products" data-target="body">
-        <img th:src="@{/icons/shopping.png}"><span>商品</span>
-    </div>
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item" data-path="/my-orders" data-target="body">
-        <img th:src="@{/icons/list.png}"><span>担当伝票一覧</span>
-    </div>
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item" data-path="/recycle" data-target="body">
-        <img th:src="@{/icons/recycle_dust.png}"><span>リサイクル</span>
-    </div>
+    <th:block sec:authorize="!hasAnyAuthority('APPROLE_office')">
+        <th:block th:replace="~{fragments/common/menu :: itemFragment(${
+            {
+                'text': '受注',
+                'path': '/order',
+                'icon': '/icons/sales.png',
+                'target': 'body'
+            }
+        })}"></th:block>
+    </th:block>
+    <th:block sec:authorize="!hasAnyAuthority('APPROLE_office')">
+        <th:block th:replace="~{fragments/common/menu :: itemFragment(${
+            {
+                'text': '商品',
+                'path': '/products',
+                'icon': '/icons/shopping.png',
+                'target': 'body'
+            }
+        })}"></th:block>
+    </th:block>
+    <th:block sec:authorize="!hasAnyAuthority('APPROLE_office')">
+        <th:block th:replace="~{fragments/common/menu :: itemFragment(${
+            {
+                'text': '担当伝票一覧',
+                'path': '/my-orders',
+                'icon': '/icons/list.png',
+                'target': 'body'
+            }
+        })}"></th:block>
+    </th:block>
+    <th:block sec:authorize="!hasAnyAuthority('APPROLE_office')">
+        <th:block th:replace="~{fragments/common/menu :: itemFragment(${
+            {
+                'text': 'リサイクル',
+                'path': '/recycle',
+                'icon': '/icons/recycle_dust.png',
+                'target': 'body'
+            }
+        })}"></th:block>
+    </th:block>
 </div>
 
 <div th:fragment="managementFragment" th:remove="tag">
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item sp-style" data-path="/" data-target="layout">
+    <div th:if="${menuCards != true}" sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item sp-style" data-path="/" data-target="layout">
         <img th:src="@{/icons/home.png}"><span>ホーム</span>
     </div>
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item" data-path="/timeworks" data-target="body">
-        <img th:src="@{/icons/clock2.png}"><span>勤怠</span>
-    </div>
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item" data-path="/employeeshifts" data-target="body">
-        <img th:src="@{/icons/schedule.png}"><span>シフト</span>
-    </div>
+    <th:block sec:authorize="!hasAnyAuthority('APPROLE_office')">
+        <th:block th:replace="~{fragments/common/menu :: itemFragment(${
+            {
+                'text': '勤怠',
+                'path': '/timeworks',
+                'icon': '/icons/clock2.png',
+                'target': 'body'
+            }
+        })}"></th:block>
+    </th:block>
+    <th:block sec:authorize="!hasAnyAuthority('APPROLE_office')">
+        <th:block th:replace="~{fragments/common/menu :: itemFragment(${
+            {
+                'text': 'シフト',
+                'path': '/employeeshifts',
+                'icon': '/icons/schedule.png',
+                'target': 'body'
+            }
+        })}"></th:block>
+    </th:block>
 </div>
 
 <div th:fragment="operationsFragment" th:remove="tag">
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item sp-style" data-path="/" data-target="layout">
+    <div th:if="${menuCards != true}" sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item sp-style" data-path="/" data-target="layout">
         <img th:src="@{/icons/home.png}"><span>ホーム</span>
     </div>
-    <div class="hamburger-item" data-path="/vehicles" data-target="body">
-        <img th:src="@{/icons/truck.png}"><span>車両</span>
-    </div>
-    <div class="hamburger-item" data-path="/dispatch" data-target="body">
-        <img th:src="@{/icons/dispatch.png}"><span>配車</span>
-    </div>
+    <th:block>
+        <th:block th:replace="~{fragments/common/menu :: itemFragment(${
+            {
+                'text': '車両',
+                'path': '/vehicles',
+                'icon': '/icons/truck.png',
+                'target': 'body'
+            }
+        })}"></th:block>
+    </th:block>
+    <th:block>
+        <th:block th:replace="~{fragments/common/menu :: itemFragment(${
+            {
+                'text': '配車',
+                'path': '/dispatch',
+                'icon': '/icons/dispatch.png',
+                'target': 'body'
+            }
+        })}"></th:block>
+    </th:block>
 </div>
 
 <div th:fragment="settingFragment" th:remove="tag">
-    <div sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item sp-style" data-path="/" data-target="layout">
+    <div th:if="${menuCards != true}" sec:authorize="!hasAnyAuthority('APPROLE_office')" class="hamburger-item sp-style" data-path="/" data-target="layout">
         <img th:src="@{/icons/home.png}"><span>ホーム</span>
     </div>
-    <div sec:authorize="hasAuthority('APPROLE_admin')"
-        class="hamburger-item"
-        data-path="/permissions">
-        <img th:src="@{/icons/master.png}"><span>権限管理</span>
-    </div>
+    <th:block sec:authorize="hasAuthority('APPROLE_admin')">
+        <th:block th:replace="~{fragments/common/menu :: itemFragment(${
+            {
+                'text': '権限管理',
+                'path': '/permissions',
+                'icon': '/icons/master.png',
+                'target': 'body'
+            }
+        })}"></th:block>
+    </th:block>
 </div>
+
+<!-- 表示用の共通部品。各メニュー項目の定義は上の各Fragmentを編集してください。 -->
+<th:block th:fragment="itemFragment(item)">
+    <button th:if="${menuCards == true}" type="button" class="shortcut-card"
+            th:attr="data-link=${item.path},data-target=${item.target}">
+        <img th:src="@{${item.icon}}" alt=""><span th:text="${item.text}"></span>
+    </button>
+    <div th:unless="${menuCards == true}" class="hamburger-item"
+         th:attr="data-path=${item.path},data-target=${item.target}">
+        <img th:src="@{${item.icon}}" alt=""><span th:text="${item.text}"></span>
+    </div>
+</th:block>
