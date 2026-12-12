@@ -12,6 +12,7 @@ import com.kyouseipro.neo.common.enums.code.CompanyCategory;
 import com.kyouseipro.neo.common.enums.code.State;
 import com.kyouseipro.neo.domain.management.timeworks.model.OriginalTimework;
 import com.kyouseipro.neo.domain.management.timeworks.model.TimeworkListItem;
+import com.kyouseipro.neo.domain.management.timeworks.model.TimeworkMonthlyItem;
 import com.kyouseipro.neo.domain.management.timeworks.model.TimeworkStatus;
 import com.kyouseipro.neo.common.combo.entity.ComboDto;
 import com.kyouseipro.neo.sql.repository.SqlRepository;
@@ -169,6 +170,81 @@ public class TimeworkRepository {
                 null, null
             );
         }, null);
+    }
+
+    /**
+     * 月別勤怠：指定社員の締め期間を全日付取得する。
+     * 勤怠やシフトが未登録の日も1日1行で返す。
+     */
+    public List<TimeworkMonthlyItem> findMonthlyList(long employeeId, LocalDate from, LocalDate to) {
+        return sqlRepository.queryList("""
+            WITH dates AS (
+                SELECT CAST(? AS date) AS work_date
+                UNION ALL
+                SELECT DATEADD(DAY, 1, work_date)
+                FROM dates
+                WHERE work_date < ?
+            )
+            SELECT
+                d.work_date,
+                e.employee_id,
+                t.timework_id,
+                t.version,
+                te.timework_edit_id,
+                s.shift_type,
+                s.office_id AS shift_office_id,
+                t.start_time AS original_start_time,
+                t.end_time AS original_end_time,
+                te.edit_start_time,
+                te.edit_end_time
+            FROM dates d
+            INNER JOIN employees e
+                ON e.employee_id = ? AND e.state = ?
+            OUTER APPLY (
+                SELECT TOP (1) es.shift_type, es.office_id
+                FROM employee_shifts es
+                WHERE es.employee_id = e.employee_id
+                AND es.work_date = d.work_date
+                AND es.state = ?
+                ORDER BY es.employee_shift_id DESC
+            ) s
+            LEFT JOIN timeworks t
+                ON t.employee_id = e.employee_id
+                AND t.work_date = d.work_date
+                AND t.state = ?
+            OUTER APPLY (
+                SELECT TOP (1)
+                    te.timework_edit_id,
+                    te.edit_start_time,
+                    te.edit_end_time
+                FROM timework_edits te
+                WHERE te.timework_id = t.timework_id
+                AND te.state = ?
+                ORDER BY te.timework_edit_id DESC
+            ) te
+            ORDER BY d.work_date
+            OPTION (MAXRECURSION 100)
+            """, (ps, ignored) -> {
+                ps.setObject(1, from);
+                ps.setObject(2, to);
+                ps.setLong(3, employeeId);
+                ps.setInt(4, State.INITIAL.getCode());
+                ps.setInt(5, State.INITIAL.getCode());
+                ps.setInt(6, State.INITIAL.getCode());
+                ps.setInt(7, State.INITIAL.getCode());
+            }, rs -> new TimeworkMonthlyItem(
+                rs.getObject("work_date", LocalDate.class),
+                rs.getLong("employee_id"),
+                nullableLong(rs.getObject("timework_id")),
+                rs.getObject("version") == null ? null : rs.getInt("version"),
+                nullableLong(rs.getObject("timework_edit_id")),
+                rs.getObject("shift_type") == null ? null : rs.getInt("shift_type"),
+                nullableLong(rs.getObject("shift_office_id")),
+                toLocalDateTime(rs.getTimestamp("original_start_time")),
+                toLocalDateTime(rs.getTimestamp("original_end_time")),
+                toLocalDateTime(rs.getTimestamp("edit_start_time")),
+                toLocalDateTime(rs.getTimestamp("edit_end_time"))
+            ), null);
     }
 
     public List<TimeworkListItem> findManagementList(LocalDate from, LocalDate to, Long officeId, Long employeeId) {
@@ -498,5 +574,5 @@ public class TimeworkRepository {
             rs.getInt("version"),
             null, null, null, null, null
         ), null);
-}
+    }
 }

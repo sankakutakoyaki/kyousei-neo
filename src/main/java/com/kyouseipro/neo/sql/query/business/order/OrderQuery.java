@@ -53,9 +53,18 @@ public class OrderQuery {
                 o.title,
                 o.full_address,
                 o.remarks,
-                c.name AS prime_constractor_name,
-                co.name AS prime_constractor_office_name,
-                s.full_name AS staff_name,
+                CASE WHEN result_filter.filter_status = 'COMPLETED'
+                    AND completion_names.order_id IS NOT NULL
+                    THEN completion_names.prime_constractor_name
+                    ELSE c.name END AS prime_constractor_name,
+                CASE WHEN result_filter.filter_status = 'COMPLETED'
+                    AND completion_names.order_id IS NOT NULL
+                    THEN completion_names.prime_constractor_office_name
+                    ELSE co.name END AS prime_constractor_office_name,
+                CASE WHEN result_filter.filter_status = 'COMPLETED'
+                    AND completion_names.order_id IS NOT NULL
+                    THEN completion_names.sales_staff_name
+                    ELSE s.full_name END AS staff_name,
                 o.own_office_id,
                 order_people.assigned_employee_names,order_crews.assigned_crew_count,
                 CONVERT(char(10),COALESCE(o.visit_date,o.last_work_date),23) AS assigned_work_date,
@@ -70,13 +79,25 @@ public class OrderQuery {
             FROM orders o
             LEFT OUTER JOIN companies c
                 ON c.company_id = o.prime_constractor_id
-                AND c.state = ?
+                AND c.state IN (0, 1)
             LEFT OUTER JOIN offices co
                 ON co.office_id = o.prime_constractor_office_id
-                AND co.state = ?
+                AND co.state IN (0, 1)
             LEFT OUTER JOIN staffs s
                 ON s.staff_id = o.staff_id
-                AND s.state = ?
+                AND s.state IN (0, 1)
+            OUTER APPLY (
+                SELECT TOP (1)
+                    n.order_id,
+                    n.order_version,
+                    n.prime_constractor_name,
+                    n.prime_constractor_office_name,
+                    n.sales_staff_name
+                FROM dbo.order_completion_names n
+                WHERE n.order_id = o.order_id
+                    AND n.order_version <= o.version
+                ORDER BY n.order_version DESC
+            ) completion_names
             %s
             WHERE (o.state = ? OR o.state = ?)
             AND (COALESCE(?, 'INCOMPLETE') = 'ALL' OR result_filter.filter_status = ? OR (COALESCE(?, 'INCOMPLETE') IN ('INCOMPLETE','NORMAL') AND result_filter.filter_status NOT IN ('COMPLETED','CANCELLED')))
@@ -100,9 +121,6 @@ public class OrderQuery {
             + ACCESS_CONDITION;
 
         List<String> params = new java.util.ArrayList<>(List.of(
-            "state",
-            "state",
-            "state",
             "state",
             "compState",
             "orderStatusFilter", "orderStatusFilter", "orderStatusFilter",
@@ -133,16 +151,60 @@ public class OrderQuery {
                 o.prime_constractor_id,
                 o.prime_constractor_office_id,
                 o.staff_id,
+                CASE WHEN result_filter.filter_status = 'COMPLETED'
+                    AND completion_names.order_id IS NOT NULL
+                    THEN completion_names.prime_constractor_name
+                    ELSE c.name END AS prime_constractor_name,
+                CASE WHEN result_filter.filter_status = 'COMPLETED'
+                    AND completion_names.order_id IS NOT NULL
+                    THEN completion_names.prime_constractor_office_name
+                    ELSE co.name END AS prime_constractor_office_name,
+                CASE WHEN result_filter.filter_status = 'COMPLETED'
+                    AND completion_names.order_id IS NOT NULL
+                    THEN completion_names.sales_staff_name
+                    ELSE s.full_name END AS staff_name,
                 o.own_office_id,
                 order_people.assigned_employee_names,order_crews.assigned_crew_count,
                 CONVERT(char(10),COALESCE(o.visit_date,o.last_work_date),23) AS assigned_work_date,
                 o.dispatch_category,
                 o.version,
                 o.state,
-                o.order_status,o.outcome_type,o.outcome_reason,o.cancel_reason,o.last_work_date,CONVERT(char(19),o.outcome_reported_at,120) AS outcome_reported_at
+                o.order_status,
+                result_filter.filter_status AS display_order_status,
+                CASE WHEN completion_names.order_id IS NOT NULL
+                    THEN 1 ELSE 0 END AS has_completion_names,
+                o.outcome_type,o.outcome_reason,o.cancel_reason,o.last_work_date,CONVERT(char(19),o.outcome_reported_at,120) AS outcome_reported_at
             FROM orders o
-            """ + OrderAssigneeSql.JOIN + """
-            WHERE o.state = ?
+            LEFT OUTER JOIN companies c
+                ON c.company_id = o.prime_constractor_id
+                AND c.state IN (0, 1)
+            LEFT OUTER JOIN offices co
+                ON co.office_id = o.prime_constractor_office_id
+                AND co.state IN (0, 1)
+            LEFT OUTER JOIN staffs s
+                ON s.staff_id = o.staff_id
+                AND s.state IN (0, 1)
+            OUTER APPLY (
+                SELECT TOP (1)
+                    n.order_id,
+                    n.order_version,
+                    n.prime_constractor_name,
+                    n.prime_constractor_office_name,
+                    n.sales_staff_name
+                FROM dbo.order_completion_names n
+                WHERE n.order_id = o.order_id
+                    AND n.order_version <= o.version
+                ORDER BY n.order_version DESC
+            ) completion_names
+            """ + WorkResultSummarySql.JOIN + OrderAssigneeSql.JOIN + """
+            CROSS APPLY (SELECT CASE
+                WHEN o.order_status='CANCELLED' THEN 'CANCELLED'
+                WHEN o.order_status='COMPLETED' OR o.state=2 OR (o.order_status='ACTIVE'
+                    AND result_summary.completed_count>0 AND result_summary.failed_count=0
+                    AND result_summary.postponed_count=0 AND result_summary.unreported_count=0
+                    AND result_summary.absent_count=0) THEN 'COMPLETED'
+                ELSE o.order_status END AS filter_status) result_filter
+            WHERE (o.state = ? OR o.state = 2)
             AND o.order_id = ?
             """ + ACCESS_CONDITION;
 

@@ -40,7 +40,7 @@
                         </div>
                     </div>
                     <!-- 会社名 -->
-                    <div class="form-row" data-resolve="client" >
+                    <div class="form-row" data-resolve="client" data-order-client-editor>
                         <th:block th:replace="~{fragments/components/box :: selectBoxFragment(${
                             { 
                                 'text': '小売業者',
@@ -55,7 +55,7 @@
                             }}
                         )}"></th:block>
                     </div>
-                    <div class="form-row" data-resolve="client" >
+                    <div class="form-row" data-resolve="client" data-order-client-editor>
                         <th:block th:replace="~{fragments/components/box :: selectBoxFragment(${
                             {
                                 'text':'支店名', 
@@ -83,6 +83,26 @@
                                 'linkDefault': 'empty'
                             }}
                         )}"></th:block>
+                    </div>
+                    <!-- 完了済み伝票の名称表示（変更不可） -->
+                    <div class="form-row none" data-order-completion-names>
+                        <div class="form-parts">
+                            <label>小売業者（完了時）</label>
+                            <input type="text" class="normal-input"
+                                data-order-completion-name="primeConstractorName" readonly>
+                        </div>
+                    </div>
+                    <div class="form-row none" data-order-completion-names>
+                        <div class="form-parts">
+                            <label>支店名</label>
+                            <input type="text" class="normal-input"
+                                data-order-completion-name="primeConstractorOfficeName" readonly>
+                        </div>
+                        <div class="form-parts">
+                            <label>営業担当者</label>
+                            <input type="text" class="normal-input"
+                                data-order-completion-name="staffName" readonly>
+                        </div>
                     </div>
                     <!-- 受注番号 -->
                     <div class="form-row" data-resolve="order">

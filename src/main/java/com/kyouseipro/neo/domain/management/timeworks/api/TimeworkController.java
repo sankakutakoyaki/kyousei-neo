@@ -22,6 +22,7 @@ import com.kyouseipro.neo.domain.management.timeworks.application.TimeworkServic
 import com.kyouseipro.neo.domain.management.timeworks.model.SelfStampRequest;
 import com.kyouseipro.neo.domain.management.timeworks.model.StampRequest;
 import com.kyouseipro.neo.domain.management.timeworks.model.TimeworkListItem;
+import com.kyouseipro.neo.domain.management.timeworks.model.TimeworkMonthlyItem;
 import com.kyouseipro.neo.domain.management.timeworks.model.TimeworkPeriod;
 import com.kyouseipro.neo.domain.management.timeworks.model.TimeworkStatus;
 import com.kyouseipro.neo.domain.management.timeworks.model.TimeworkUpdateRequest;
@@ -84,6 +85,21 @@ public class TimeworkController {
         @RequestParam(required = false) Long employeeId
     ) {
         return SimpleResponse.ok(service.findManagementList(targetMonth, closingType, officeId, employeeId));
+    }
+
+    /**
+     * 月別勤怠管理：担当者1人の締め期間全日付を取得する。
+     */
+    @GetMapping("/admin/monthly")
+    @PreAuthorize("hasAnyAuthority('APPROLE_admin', 'APPROLE_master', 'APPROLE_leader')")
+    public SimpleResponse<List<TimeworkMonthlyItem>> monthlyManagementList(
+        @RequestParam String targetMonth,
+        @RequestParam String closingType,
+        @RequestParam Long employeeId
+    ) {
+        return SimpleResponse.ok(
+            service.findMonthlyManagementList(targetMonth, closingType, employeeId)
+        );
     }
 
     @GetMapping("/admin/employees")

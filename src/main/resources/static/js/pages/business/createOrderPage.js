@@ -14,7 +14,7 @@ import { OrderPhotoPanel } from "../../components/order/OrderPhotoPanel.js";
 import { OrderOutcomeDialog } from "../../components/order/OrderOutcomeDialog.js";
 import { AttachmentManager } from "../../components/attachment/AttachmentManager.js";
 
-export function createOrderPage(config){
+export function createOrderPage(config) {
     const defaultForms = {
         detail: {
             create: (controller) => createOrderForm(controller, {
@@ -56,30 +56,14 @@ export function createOrderPage(config){
                 const form = controller.getActiveForm();
                 if(!form) return;
                 const formEl = document.getElementById(form.formId);
-            const assignees=formEl.querySelector("[data-order-assignees]");
-            if(assignees)assignees.textContent=orderAssigneesText(data);
-            const photoRoot=formEl.querySelector("[data-order-photo-panel]");
-            if(photoRoot){photos ??= new OrderPhotoPanel(photoRoot);await photos.open(data?.orderId,data?.visitDate || data?.lastWorkDate || "");}
-            if(!canApply())return;
-            const outcomeButton=formEl.querySelector("[data-order-outcome-open]");
-            if(outcomeButton){
-                outcomeButton.hidden=!data?.orderId || isMobileReadOnly(controller.key);
-                if(!outcomeDialog){
-                    outcomeDialog=new OrderOutcomeDialog(document.querySelector("[data-order-outcome-dialog]"),async()=>{DialogService.close(form.formId);await controller.refresh();});
-                    outcomeButton.addEventListener("click",()=>{
-                        if(form.hasChanges() || itemList.hasChanges() || workList.hasChanges()){DialogService.info("編集中の内容を保存するか、受注詳細を開き直してから操作してください。");return;}
-                        void outcomeDialog.open(form.currentEntity);
-                    });
-                }
-            }
                 if(!formEl || !form.itemList) return;
                 addOrderItem(form, formEl, form.itemList);
             },
             "add-order-work": async (controller) => {
                 const form = controller.getActiveForm();
-                if(!form) return;
+                if (!form) return;
                 const formEl = document.getElementById(form.formId);
-                if(!formEl || !form.workList) return;
+                if (!formEl || !form.workList) return;
                 addOrderWork(form, formEl, form.workList);
             }
         },
@@ -118,9 +102,9 @@ const createOrderForm = (controller, options = {}) => {
             let items = data?.items ?? [];
             let works = data?.works ?? [];
             if (data?.orderId) {
-                items = await OrderRepository.findItems({state: APP.cache.common.state.INITIAL, orderId: data.orderId});
+                items = await OrderRepository.findItems({ state: APP.cache.common.state.INITIAL, orderId: data.orderId });
                 if (!canApply()) return;
-                works = await OrderRepository.findWorks({state: APP.cache.common.state.INITIAL, orderId: data.orderId});
+                works = await OrderRepository.findWorks({ state: APP.cache.common.state.INITIAL, orderId: data.orderId });
             }
             if (!canApply()) return;
             itemList.init(items, form);
@@ -136,11 +120,48 @@ const createOrderForm = (controller, options = {}) => {
             const postal = formEl.querySelector('[name="postal-code"]');
             if (postal) postal.dataset.lastId = postal.value.trim();
 
+            // 配送・工事担当者を表示する
+            const assignees = formEl.querySelector("[data-order-assignees]");
+            if (assignees) assignees.textContent = orderAssigneesText(data);
+
+            // 完了済み伝票の名称を表示する
+            renderCompletionNames(formEl, data);
+
+            // 結果・キャンセルボタンを初期化する
+            const outcomeButton = formEl.querySelector("[data-order-outcome-open]");
+            if (outcomeButton) {
+                outcomeButton.hidden = !data?.orderId || isMobileReadOnly(controller.key);
+                if (!outcomeDialog) {
+                    outcomeDialog = new OrderOutcomeDialog(
+                        document.querySelector("[data-order-outcome-dialog]"),
+                        async () => {
+                            DialogService.close(form.formId);
+                            await controller.refresh();
+                        }
+                    );
+                    outcomeButton.addEventListener("click", () => {
+                        if (form.hasChanges() || itemList.hasChanges() || workList.hasChanges()) {
+                            DialogService.info("編集中の内容を保存するか、受注詳細を開き直してから操作してください。");
+                            return;
+                        }
+                        void outcomeDialog.open(form.currentEntity);
+                    });
+                }
+            }
+
+            // 写真パネルを初期化する
+            const photoRoot = formEl.querySelector("[data-order-photo-panel]");
+            if (photoRoot) {
+                photos ??= new OrderPhotoPanel(photoRoot);
+                await photos.open(data?.orderId, data?.visitDate || data?.lastWorkDate || "");
+            }
+            if (!canApply()) return;
+
             attachmentManager ??= new AttachmentManager(formEl?.querySelector("[data-attachment-manager]"));
             await attachmentManager.open(data?.orderId);
         },
         buildAdditionalPayload: () => ({
-            ...(form.currentEntity?.ocrLogId ? {ocrLogId: form.currentEntity.ocrLogId} : {}),
+            ...(form.currentEntity?.ocrLogId ? { ocrLogId: form.currentEntity.ocrLogId } : {}),
             items: itemList.getItems(),
             works: workList.getItems()
         }),
@@ -169,6 +190,35 @@ const createOrderForm = (controller, options = {}) => {
     return form;
 };
 
+// 完了済み伝票は保存時の名称を変更不可で表示する
+function renderCompletionNames(formEl, data) {
+    const completed = !!data?.orderId
+        && (data?.displayOrderStatus ?? data?.orderStatus) === "COMPLETED";
+    const hasSnapshot = Number(data?.hasCompletionNames) === 1;
+
+    // 未完了時は編集用コンボボックスを表示する
+    formEl.querySelectorAll("[data-order-client-editor]").forEach(el => {
+        el.classList.toggle("none", completed);
+    });
+
+    // 完了時は名称表示専用の入力欄を表示する
+    formEl.querySelectorAll("[data-order-completion-names]").forEach(el => {
+        el.classList.toggle("none", !completed);
+    });
+
+    formEl.querySelectorAll("[data-order-completion-name]").forEach(el => {
+        const key = el.dataset.orderCompletionName;
+        el.value = completed ? (data?.[key] || "-----") : "";
+    });
+
+    // 名称記録がない旧伝票では現在の名称と明示する
+    const label = formEl.querySelector("[data-order-completion-names] label");
+    if (label) {
+        label.textContent = hasSnapshot
+            ? "小売業者（完了時）" : "小売業者（現在）";
+    }
+}
+
 function getValue(form, name) {
     return form.querySelector(`[name="${name}"]`)?.value?.trim() ?? "";
 }
@@ -176,7 +226,7 @@ function getValue(form, name) {
 function clearInputs(form, names, focusName) {
     names.forEach(name => {
         const el = form.querySelector(`[name="${name}"]`);
-        if(el){el.value = "";}
+        if (el) { el.value = ""; }
     });
     form.querySelector(`[name="${focusName}"]`)?.focus();
 }
@@ -198,7 +248,7 @@ function addOrderItem(formController, formEl, itemList) {
         itemModel: getValue(formEl, "item-model"),
         itemQuantity: quantity ? Number(quantity) : 1
     };
-    if(!item.itemName){
+    if (!item.itemName) {
         DialogService.error("商品名を入力してください");
         return;
     }
@@ -216,7 +266,7 @@ function addOrderWork(formController, formEl, workList) {
         orderWorkPrice: price ? Number(price) : 0,
         orderWorkQuantity: quantity ? Number(quantity) : 1
     };
-    if(!work.orderWorkName){
+    if (!work.orderWorkName) {
         DialogService.error("作業名を入力してください");
         return;
     }

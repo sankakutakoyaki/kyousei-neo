@@ -20,6 +20,7 @@ import com.kyouseipro.neo.common.combo.entity.ComboDto;
 import com.kyouseipro.neo.domain.management.timeworks.model.OriginalTimework;
 import com.kyouseipro.neo.domain.management.timeworks.model.SelfStampRequest;
 import com.kyouseipro.neo.domain.management.timeworks.model.TimeworkListItem;
+import com.kyouseipro.neo.domain.management.timeworks.model.TimeworkMonthlyItem;
 import com.kyouseipro.neo.domain.management.timeworks.model.TimeworkPeriod;
 import com.kyouseipro.neo.domain.management.timeworks.model.TimeworkStatus;
 import com.kyouseipro.neo.domain.management.timeworks.model.TimeworkUpdateRequest;
@@ -59,6 +60,27 @@ public class TimeworkService {
     ) {
         TimeworkPeriod period = period(targetMonth, closingType);
         return repository.findManagementList(period.from(), period.to(), officeId, employeeId);
+    }
+
+    /**
+     * 月別勤怠管理：担当者1人の締め期間全日付を取得する。
+     * 勤怠未登録の日も含め、保存前の確認に利用する。
+     */
+    public List<TimeworkMonthlyItem> findMonthlyManagementList(
+        String targetMonth, String closingType, Long employeeId
+    ) {
+        if (employeeId == null || employeeId <= 0) {
+            throw new BusinessException("担当者を選択してください。");
+        }
+
+        TimeworkPeriod period = period(targetMonth, closingType);
+        List<TimeworkMonthlyItem> items =
+            repository.findMonthlyList(employeeId, period.from(), period.to());
+
+        if (items.isEmpty()) {
+            throw new BusinessException("指定された担当者が見つかりません。");
+        }
+        return items;
     }
 
     public List<ComboDto> findEmployeeCombo(Long officeId) {
