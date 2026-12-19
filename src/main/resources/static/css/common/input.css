@@ -57,6 +57,8 @@
     border: 1px solid var(--br);
     padding: .5rem 1rem;
     font-weight: normal;
+    font-family: inherit;
+    font-size: inherit;
 }
 
 /******************************************************************************************************* チェックボックス */

@@ -64,21 +64,33 @@ export function autoFormatDate(el){
     el.value = v;
 }
 
-function adjustPair(el){
+// 開始日・終了日の前後関係を調整する
+function adjustPair(el) {
     const pairId = el.dataset.pair;
-    if(!pairId) return;
+    if (!pairId) return;
 
     const other = document.getElementById(pairId);
-    if(!other) return;
+    if (!other) return;
 
     const current = el.valueAsDate;
     const otherDate = other.valueAsDate;
-    if(!current || !otherDate) return;
+    if (!current) return;
 
-    if(el.dataset.role === "start" && current > otherDate){
+    if (el.dataset.role === "start" && (!otherDate || current > otherDate)) {
         other.valueAsDate = current;
     }
-    if(el.dataset.role === "end" && current < otherDate){
+
+    if (el.dataset.role === "end" && otherDate && current < otherDate) {
         other.valueAsDate = current;
     }
 }
+
+// 日付の直接入力・カレンダー選択時にも範囲を調整する
+document.addEventListener("change", event => {
+    const el = event.target;
+
+    if (el instanceof HTMLInputElement
+        && el.matches('input[type="date"][data-role][data-pair]')) {
+        adjustPair(el);
+    }
+});

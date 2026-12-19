@@ -5,5 +5,7 @@ import java.math.BigDecimal;
 public record WorkMasterDto(
     String workCode,
     String workName,
-    BigDecimal workPrice
+    BigDecimal workPrice,
+    Integer evaluationPrice,
+    Integer partnerPrice
 ) {}

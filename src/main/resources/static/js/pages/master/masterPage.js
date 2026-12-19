@@ -7,6 +7,7 @@ import { ItemMasterRepository } from "../../repositories/master/item/itemMasterR
 import { WorkMasterRepository } from "../../repositories/master/work/workMasterRepository.js";
 import { createItemMasterColumns, createWorkMasterColumns } from "./columns.js";
 import { createMasterPage } from "../../core/page/createMasterPage.js";
+import { initClientPricePage } from "./clientPricePage.js";
 
 export async function init() {
     await initCommon();
@@ -23,6 +24,9 @@ export async function init() {
     registerController("workMaster", work);
     work.init();
     await work.refresh();
+    
+    // tab3 荷主別請求単価
+    await initClientPricePage();
 }
 
 export const itemMasterPage = () =>

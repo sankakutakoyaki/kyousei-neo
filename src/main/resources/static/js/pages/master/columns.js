@@ -27,6 +27,12 @@ export const createItemMasterColumns = () => [
     }
 ];
 
+// 金額表示（未設定と0円を区別する）
+const formatWorkPrice = value => {
+    if (value == null || value === "") return "";
+    return Number(value).toLocaleString("ja-JP");
+};
+
 export const createWorkMasterColumns = () => [
     {
         field: "workCode",
@@ -42,12 +48,23 @@ export const createWorkMasterColumns = () => [
     },
     {
         field: "workPrice",
-        label: "金額",
-        sortable:true,
+        label: "標準単価",
+        sortable: true,
         class: "text-right",
-        format: v => {
-            if(v == null || v === "") return "";
-            return Number(v).toLocaleString("ja-JP");
-        },
+        format: formatWorkPrice
+    },
+    {
+        field: "evaluationPrice",
+        label: "評価単価",
+        sortable: true,
+        class: "text-right",
+        format: formatWorkPrice
+    },
+    {
+        field: "partnerPrice",
+        label: "支払単価",
+        sortable: true,
+        class: "text-right",
+        format: formatWorkPrice
     }
 ];

@@ -42,10 +42,12 @@ export const orderListPage = () =>
             const today = getToday();
             const from = document.getElementById("date-from01");
             const to = document.getElementById("date-to01");
-            if(from && !from.value){
+
+            if (from && !from.value) {
                 from.value = today;
             }
-            if(to && !to.value){
+
+            if (to && !to.value) {
                 to.value = today;
             }
         },

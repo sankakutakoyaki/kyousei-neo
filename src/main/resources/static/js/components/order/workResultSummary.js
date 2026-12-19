@@ -33,7 +33,16 @@ export function absenceLabel(reportedAt) {
     const time=String(reportedAt ?? "").match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2}:\d{2})/);
     return time ? `${workResultLabel("ABSENT")} ${time[2]}/${time[3]} ${time[4]}` : workResultLabel("ABSENT");
 }
+
 export function orderCurrentStatusHtml(row) {
-    if(["COMPLETED","CANCELLED","NEEDS_ACTION","ABSENT"].includes(row.orderStatus))return workResultSummaryHtml(row);
+    // 作業完了後、精算が済んでいない伝票
+    if (row.orderStatus === "AWAITING_SETTLEMENT") {
+        return `<span class="work-result-badge" data-result-type="AWAITING_SETTLEMENT">${orderStatusLabel("AWAITING_SETTLEMENT")}</span>`;
+    }
+
+    if (["COMPLETED", "CANCELLED", "NEEDS_ACTION", "ABSENT"].includes(row.orderStatus)) {
+        return workResultSummaryHtml(row);
+    }
+
     return `<span class="work-result-badge" data-result-type="UNREPORTED">${orderStatusLabel("ACTIVE")}</span>`;
 }

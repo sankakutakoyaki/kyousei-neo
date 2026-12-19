@@ -78,6 +78,8 @@
                 data-event=${data['event']},
                 data-combo=${data['combo']},
                 data-top=${data['top']},
+                data-required=${data['required']},
+                data-required-zero=${data['requiredZero']},
                 data-resolve-id=${data['resolveId']},
                 data-resolve-name=${data['resolveName']},
                 data-parent-name=${data['parent']},
@@ -181,36 +183,3 @@
             data-zero-to-null=${data['zeroToNull'] != null ? 'true' : null}
         ">
 </th:block>
-
-<!-- <th:block th:fragment="dateRangeFragment(data)">
-    <div class="date-range">
-        <div class="form-parts">
-            <label th:if="${data['fromText']}"
-                th:text="${data['fromText']}"></label>
-            <input
-                class="normal-input"
-                type="date"
-                th:attr="
-                    id=${data['fromId']},
-                    name=${data['fromName']},
-                    data-trim=true
-                ">
-        </div>
-        <div class="form-parts">
-            <label></label>
-            <span class="range-separator">〜</span>
-        </div>        
-        <div class="form-parts">
-            <label th:if="${data['toText']}"
-                th:text="${data['toText']}"></label>
-            <input
-                class="normal-input"
-                type="date"
-                th:attr="
-                    id=${data['toId']},
-                    name=${data['toName']},
-                    data-trim=true
-                ">
-        </div>
-    </div>
-</th:block> -->

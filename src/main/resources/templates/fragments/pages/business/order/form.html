@@ -13,7 +13,7 @@
             <div class="tab-panel" id="order-edit-photos" data-tab-content="order-add-tabs"><th:block th:replace="~{fragments/components/orderPhotos :: panel(true)}"></th:block></div>
             <div class="tab-panel is-show" id="tab-11" data-tab-content="order-add-tabs">
                 <div class="scroll-area">
-                    <div class="form-row">
+                    <div class="form-row order-dispatch-row">
                         <th:block th:replace="~{fragments/components/box :: selectBoxFragment(${
                             {
                                 'text':'担当営業所',
@@ -31,7 +31,9 @@
                                 'id':'order-dispatch-category-edit',
                                 'name':'dispatch-category',
                                 'combo':'dispatchCategoryComboList',
-                                'key':'dispatch-category'
+                                'key':'dispatch-category',
+                                'required':'配車区分を選択してください。',
+                                'requiredZero':true
                             }}
                         )}"></th:block>
                         <div class="form-parts order-assignees-detail">
@@ -40,7 +42,7 @@
                         </div>
                     </div>
                     <!-- 会社名 -->
-                    <div class="form-row" data-resolve="client" data-order-client-editor>
+                    <div class="form-row order-client-row" data-resolve="client" data-order-client-editor>
                         <th:block th:replace="~{fragments/components/box :: selectBoxFragment(${
                             { 
                                 'text': '小売業者',
@@ -55,7 +57,7 @@
                             }}
                         )}"></th:block>
                     </div>
-                    <div class="form-row" data-resolve="client" data-order-client-editor>
+                    <div class="form-row order-office-row" data-resolve="client" data-order-client-editor>
                         <th:block th:replace="~{fragments/components/box :: selectBoxFragment(${
                             {
                                 'text':'支店名', 
@@ -85,14 +87,14 @@
                         )}"></th:block>
                     </div>
                     <!-- 完了済み伝票の名称表示（変更不可） -->
-                    <div class="form-row none" data-order-completion-names>
+                    <div class="form-row order-client-row none" data-order-completion-names>
                         <div class="form-parts">
                             <label>小売業者（完了時）</label>
                             <input type="text" class="normal-input"
                                 data-order-completion-name="primeConstractorName" readonly>
                         </div>
                     </div>
-                    <div class="form-row none" data-order-completion-names>
+                    <div class="form-row order-office-row none" data-order-completion-names>
                         <div class="form-parts">
                             <label>支店名</label>
                             <input type="text" class="normal-input"
@@ -105,7 +107,7 @@
                         </div>
                     </div>
                     <!-- 受注番号 -->
-                    <div class="form-row" data-resolve="order">
+                    <div class="form-row order-number-row" data-resolve="order">
                         <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
                             {
                                 'text':'受注番号',
@@ -117,7 +119,7 @@
                         )}"></th:block>
                     </div>
                     <!-- 日付 -->
-                    <div class="form-row">
+                    <div class="form-row order-visit-row">
                         <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
                             { 
                                 'text':'訪問日',
@@ -149,7 +151,7 @@
                         })}"></th:block>
                     </div>
                     <!-- 件名 -->
-                    <div class="form-row">
+                    <div class="form-row order-title-row">
                         <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
                             {
                                 'text':'件名',
@@ -161,7 +163,7 @@
                         )}"></th:block>
                     </div>
                     <!-- 住所 -->
-                    <div class="form-row" data-resolve="postal">
+                    <div class="form-row order-address-row" data-resolve="postal">
                         <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
                             { 
                                 'text': '郵便番号', 
@@ -182,14 +184,28 @@
                             }
                         })}"></th:block>
                     </div>
-                    <!-- 備考 -->
+                    <!-- お客様支払区分 -->
                     <div class="form-row">
+                        <div class="form-parts">
+                            <label for="customerPaymentType11">お客様支払区分</label>
+                            <select id="customerPaymentType11"
+                                    name="customer-payment-type"
+                                    class="normal-select"
+                                    tabindex="9">
+                                <option value="">選択してください</option>
+                                <option value="PREPAID">支払済み</option>
+                                <option value="COLLECT">当日集金</option>
+                            </select>
+                        </div>
+                    </div>
+                    <!-- 備考 -->
+                    <div class="form-row order-remarks-row">
                         <th:block th:replace="~{fragments/components/box :: textareaFragment(${
                             {
                                 'text':'備考',
                                 'id':'remarks11',
                                 'name':'remarks',
-                                'index': 9
+                                'index': 10
                             }}
                         )}"></th:block>
                     </div>
@@ -248,12 +264,21 @@
                             'format': 'num'
                         }}
                     )}"></th:block>
+                    <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
+                        {
+                            'text':'商品単価',
+                            'id':'itemPayment11',
+                            'name':'item-payment',
+                            'index': 6,
+                            'format':'num'
+                        }}
+                    )}"></th:block>
                     <div class="form-parts">
                         <label></label>
                         <button class="normal-btn ok"
                             type="button"
                             id="add-item-btn"
-                            tabindex="6"
+                            tabindex="7"
                             data-action="add-order-item">
                             登録
                         </button>
@@ -292,7 +317,7 @@
                     )}"></th:block>
                     <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
                         {
-                            'text':'金額',
+                            'text':'作業単価',
                             'id':'orderWorkPrice11',
                             'name':'order-work-price',
                             'index': 3,

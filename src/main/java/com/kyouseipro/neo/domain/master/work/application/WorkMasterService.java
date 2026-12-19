@@ -25,7 +25,9 @@ public class WorkMasterService {
         return new WorkMasterDto(
             e.getWorkCode(),
             e.getWorkName(),
-            e.getWorkPrice()
+            e.getWorkPrice(),
+            e.getEvaluationPrice(),
+            e.getPartnerPrice()
         );
     }
 }

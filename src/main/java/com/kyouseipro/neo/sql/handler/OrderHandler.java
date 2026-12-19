@@ -3,13 +3,17 @@ package com.kyouseipro.neo.sql.handler;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.kyouseipro.neo.common.enums.code.CompanyCategory;
+import com.kyouseipro.neo.common.enums.code.DispatchCategory;
 import com.kyouseipro.neo.common.enums.code.State;
 import com.kyouseipro.neo.common.enums.system.QueryKind;
+import com.kyouseipro.neo.common.exception.BusinessException;
+import com.kyouseipro.neo.domain.business.order.price.OrderWorkPriceService;
 import com.kyouseipro.neo.interfaces.sql.QueryHandler;
 import com.kyouseipro.neo.sql.model.QueryDefinition;
 import com.kyouseipro.neo.sql.model.SelectRequest;
@@ -29,6 +33,7 @@ public class OrderHandler implements QueryHandler {
     private final SqlRepository sqlRepository;
     private final com.kyouseipro.neo.domain.business.order.ocr.repository.OrderOcrLogRepository orderOcrLogRepository;
     private final com.kyouseipro.neo.domain.business.order.ocr.OrderOcrAttachmentService orderOcrAttachmentService;
+    private final OrderWorkPriceService orderWorkPriceService;
 
     @Override
     public boolean supports(QueryKind kind) {
@@ -71,6 +76,12 @@ public class OrderHandler implements QueryHandler {
 
         if (!isNewOrder) {
             orderId = Long.valueOf(orderIdValue.toString());
+
+            // 現在の受注状態をロックして確認する
+            if (isCompletedOrder(orderId)) {
+                return saveCompletedRemarks(orderId, params, editor);
+            }
+
             // 保存前のDB状態を取得
             existingItemIds = findOrderItemIds(orderId);
             existingWorkIds = findOrderWorkIds(orderId);
@@ -102,6 +113,21 @@ public class OrderHandler implements QueryHandler {
 
         // 受注
         Map<String, Object> orderParams = new LinkedHashMap<>(params);
+        // 支払区分の未選択をNULLとして保存する
+        if ("orders".equals(def.getTableMeta().tableName())
+                && params.containsKey("customerPaymentType")) {
+            String paymentType = java.util.Objects.toString(
+                params.get("customerPaymentType"), ""
+            ).trim();
+
+            if (paymentType.isEmpty()) {
+                orderParams.put("customerPaymentType", null);
+            } else if (!Set.of("PREPAID", "COLLECT").contains(paymentType)) {
+                throw new BusinessException("お客様支払区分を確認してください。");
+            } else {
+                orderParams.put("customerPaymentType", paymentType);
+            }
+        }
         // 明細はordersには入れない
         orderParams.remove("items");
         orderParams.remove("works");
@@ -142,12 +168,37 @@ public class OrderHandler implements QueryHandler {
                     && !java.util.Objects.toString(current.get("visitDate"),"").equals(orderParams.get("visitDate").toString())))orderParams.put("orderStatus","ACTIVE");
             }
         }
+
+        // 配車区分の必須チェック
+        if ("orders".equals(def.getTableMeta().tableName())) {
+            validateDispatchCategory(orderId, orderParams);
+        }
+
+        // 更新前の荷主・訪問日を取得する
+        var oldPriceContext = isNewOrder
+            ? null
+            : orderWorkPriceService.getPriceContext(orderId);
+
         if (isNewOrder) {
             // 新規受注
             orderId = baseRepository.insert(def.getTableMeta(), orderParams, editor);
         } else {
             // 既存受注
             baseRepository.update(def.getTableMeta(), orderParams, editor);
+        }
+
+        // 荷主または訪問日の変更を判定する
+        boolean refreshClientPrice = !isNewOrder
+            && oldPriceContext.differsFrom(
+                orderWorkPriceService.getPriceContext(orderId)
+            );
+
+        // 作業完了報告後は荷主・訪問日を直接変更させない
+        if (refreshClientPrice
+                && "AWAITING_SETTLEMENT".equals(oldPriceContext.orderStatus())) {
+            throw new BusinessException(
+                "作業報告済みです。結果を訂正してから荷主・訪問日を変更してください。"
+            );
         }
 
         // 商品明細 INSERT / UPDATE
@@ -175,15 +226,48 @@ public class OrderHandler implements QueryHandler {
             for (Map<String, Object> work : works) {
                 Map<String, Object> workParams = new LinkedHashMap<>(work);
                 workParams.put("orderId", orderId);
-                // フロント専用
                 workParams.remove("_tempId");
+                // 廃止するお客様単価を保存対象から除外する
+                workParams.remove("orderWorkCustomerPrice");
+
                 Object workIdValue = workParams.get("orderWorkId");
                 boolean isNewWork = workIdValue == null || Long.valueOf(workIdValue.toString()) == 0;
+
                 if (isNewWork) {
-                    // 作業新規
+                    // 新規作業はマスター単価を保存する
+                    orderWorkPriceService.captureForNewWork(orderId, workParams);
                     baseRepository.insert(Tables.ORDER_WORK_BY_IDS, workParams, editor);
                 } else {
-                    // 作業更新
+                    Long workId = Long.valueOf(workIdValue.toString());
+
+                    // 既存作業は保存済み単価を維持する
+                    orderWorkPriceService.preserveExistingWork(orderId, workId, workParams);
+
+                    // 荷主・訪問日の変更時は荷主請求単価のみ再取得する
+                    if (refreshClientPrice) {
+                        orderWorkPriceService.refreshClientPrice(orderId, workId, workParams);
+                    }
+                    baseRepository.update(Tables.ORDER_WORK_BY_IDS, workParams, editor);
+                }
+            }
+        }
+
+        // 作業明細の送信がない場合も荷主別単価を更新する
+        if (works == null && refreshClientPrice) {
+            var rows = sqlRepository.selectMap("""
+                SELECT order_work_id, version
+                FROM dbo.order_works
+                WHERE order_id = ?
+                    AND state = 0
+                """, List.of(orderId));
+            for (var row : rows) {
+                Long workId = ((Number) row.get("orderWorkId")).longValue();
+
+                Map<String, Object> workParams = new LinkedHashMap<>();
+                workParams.put("orderWorkId", workId);
+                workParams.put("version", row.get("version"));
+
+                if (orderWorkPriceService.refreshClientPrice(orderId, workId, workParams)) {
                     baseRepository.update(Tables.ORDER_WORK_BY_IDS, workParams, editor);
                 }
             }
@@ -199,6 +283,11 @@ public class OrderHandler implements QueryHandler {
             baseRepository.deleteByIds(Tables.ORDER_WORK_BY_IDS, deleteWorkIds, editor);
         }
 
+        // 保存後の全明細を基に支払区分を確認する
+        if ("orders".equals(def.getTableMeta().tableName())) {
+            validateCustomerPaymentType(orderId);
+        }
+
         // 結果
         if (params.get("ocrLogId") != null) {
             if (!isNewOrder) throw new com.kyouseipro.neo.common.exception.BusinessException("OCR候補は新規受注で保存してください。");
@@ -206,6 +295,65 @@ public class OrderHandler implements QueryHandler {
             orderOcrAttachmentService.attach(Long.parseLong(params.get("ocrLogId").toString()), orderId);
         }
         orderHistoryRepository.recordSaved(orderId, isNewOrder, editor);
+        return Map.of("data", orderId, "count", 1);
+    }
+
+    // DB上の受注状態をロックして最終完了状態を判定する
+    private boolean isCompletedOrder(Long orderId) {
+        String statement = """
+            SELECT order_status, state
+            FROM dbo.orders WITH (UPDLOCK, HOLDLOCK)
+            WHERE order_id = ?
+            """;
+
+        var rows = sqlRepository.selectMap(statement, List.of(orderId));
+        if (rows.isEmpty()) {
+            throw new BusinessException("受注が見つかりません。");
+        }
+
+        var current = rows.get(0);
+        int state = ((Number) current.get("state")).intValue();
+        String status = String.valueOf(current.get("orderStatus"));
+
+        if (state != State.INITIAL.getCode() && state != 2) {
+            throw new BusinessException("保存できない受注です。");
+        }
+
+        if ("CANCELLED".equals(status)) return false;
+
+        // 作業完了ではなく、伝票の最終完了で編集制限をかける
+        return "COMPLETED".equals(status) || state == 2;
+    }
+
+    // 完了済み伝票では備考のみ更新する
+    private Object saveCompletedRemarks(
+            Long orderId, Map<String, Object> params, String editor) {
+
+        // 備考以外の更新要求は拒否する
+        Set<String> allowedFields = Set.of(
+            "orderId", "version", "remarks", "editor"
+        );
+
+        if (!allowedFields.containsAll(params.keySet())) {
+            throw new BusinessException("完了済みの受注は備考のみ変更できます。");
+        }
+
+        if (params.get("version") == null) {
+            throw new BusinessException("受注を開き直してください。");
+        }
+
+        if (!params.containsKey("remarks")) {
+            throw new BusinessException("保存する備考がありません。");
+        }
+
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("orderId", orderId);
+        data.put("version", params.get("version"));
+        data.put("remarks", params.get("remarks"));
+
+        baseRepository.update(Tables.ORDER_BY_IDS, data, editor);
+        orderHistoryRepository.recordSaved(orderId, false, editor);
+
         return Map.of("data", orderId, "count", 1);
     }
 
@@ -266,22 +414,90 @@ public class OrderHandler implements QueryHandler {
         );
     }
 
+    // お客様への請求金額がある場合は支払区分を必須にする
+    private void validateCustomerPaymentType(Long orderId) {
+        String statement = """
+            SELECT o.order_id
+            FROM dbo.orders o
+            WHERE o.order_id = ?
+                AND o.customer_payment_type IS NULL
+                AND (
+                    EXISTS (
+                        SELECT 1
+                        FROM dbo.order_items i
+                        WHERE i.order_id = o.order_id
+                            AND i.state = 0
+                            AND i.item_payment > 0
+                    )
+                    OR EXISTS (
+                        SELECT 1
+                        FROM dbo.order_works w
+                        WHERE w.order_id = o.order_id
+                            AND w.state = 0
+                            AND w.payment_type = 'ORDER_DEFAULT'
+                            AND w.order_work_price > 0
+                    )
+                )
+            """;
+
+        if (!sqlRepository.selectMap(statement, List.of(orderId)).isEmpty()) {
+            throw new BusinessException(
+                "商品代金または作業代金があるため、お客様支払区分を選択してください。"
+            );
+        }
+    }
+
     // 受注から除外する商品入力項目
     private static final List<String> ORDER_ITEM_INPUT_FIELDS =
         List.of(
-                "janCode",
-                "itemName",
-                "itemMaker",
-                "itemModel",
-                "itemQuantity"
+            "janCode",
+            "itemName",
+            "itemMaker",
+            "itemModel",
+            "itemQuantity",
+            "itemPayment"
         );
 
     // 受注から除外する作業入力項目
     private static final List<String> ORDER_WORK_INPUT_FIELDS =
         List.of(
-                "orderWorkCode",
-                "orderWorkName",
-                "orderWorkPrice",
-                "orderWorkQuantity"
+            "orderWorkCode",
+            "orderWorkName",
+            "orderWorkPrice",
+            "orderWorkCustomerPrice",
+            "orderWorkQuantity"
         );
+
+    // 配車区分の必須チェック
+    private void validateDispatchCategory(
+        Long orderId,
+        Map<String, Object> params
+    ) {
+
+        Object value = params.get("dispatchCategory");
+
+        // 既存受注で配車区分が送信されていない場合は現在値を取得
+        if (!params.containsKey("dispatchCategory") && orderId != null) {
+
+            var rows = sqlRepository.selectMap("""
+                SELECT dispatch_category
+                FROM dbo.orders
+                WHERE order_id = ?
+                """, List.of(orderId));
+
+            if (rows.isEmpty()) {
+                throw new BusinessException("受注が見つかりません。");
+            }
+
+            value = rows.get(0).get("dispatchCategory");
+        }
+
+        String category = java.util.Objects.toString(value, "").trim();
+
+        if (!category.equals(String.valueOf(DispatchCategory.DELIVERY.getCode()))
+                && !category.equals(String.valueOf(DispatchCategory.CONSTRUCTION.getCode()))) {
+
+            throw new BusinessException("配車区分を選択してください。");
+        }
+    }
 }

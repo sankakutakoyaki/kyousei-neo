@@ -108,11 +108,11 @@
 }
 
 #table-header-12 tr {
-    grid-template-columns: 1fr 6rem 4rem 3rem;
+    grid-template-columns: 1fr 6rem 3rem 1rem;
 }
 
 #table-12 tr {
-    grid-template-columns: 1fr 6rem 4rem 3rem 1rem;
+    grid-template-columns: 1fr 6rem 3rem 1rem;
 
     & .img-btn {
         padding: 0;
@@ -155,42 +155,42 @@
     }
 }
 
+/* 受注基本情報のレイアウト */
 #tab-11>.scroll-area {
     display: grid;
     overflow: auto;
     padding: 0 1rem;
     row-gap: .5rem;
+    min-width: 0;
+    align-content: start;
 
-    &>.form-row:nth-of-type(1) {
+    &>.order-dispatch-row {
         grid-template-columns: auto auto minmax(0, 1fr);
     }
-
-    &>.form-row:nth-of-type(2) {
-        grid-template-columns: 1fr;
+    &>.order-client-row,
+    &>.order-number-row,
+    &>.order-title-row,
+    &>.order-remarks-row {
+        grid-template-columns: minmax(0, 1fr);
     }
-
-    &>.form-row:nth-of-type(3) {
-        grid-template-columns: 70% 30%;
+    &>.order-office-row {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
     }
-
-    &>.form-row:nth-of-type(4) {
-        grid-template-columns: 1fr;
+    &>.order-visit-row {
+        grid-template-columns: auto minmax(0, 1fr) 15rem;
     }
-
-    &>.form-row:nth-of-type(5) {
-        grid-template-columns: auto 1fr 15rem;
+    &>.order-address-row {
+        grid-template-columns: 8rem minmax(0, 1fr);
     }
-
-    &>.form-row:nth-of-type(6) {
-        grid-template-columns: 1fr;
+    & .form-parts {
+        min-width: 0;
     }
-
-    &>.form-row:nth-of-type(7) {
-        grid-template-columns: 8rem 1fr;
+    & :is(input, select, textarea) {
+        max-width: 100%;
+        box-sizing: border-box;
     }
-
-    &>.form-row:nth-of-type(8) {
-        grid-template-columns: 1fr;
+    &>.form-row.none {
+        display: none;
     }
 }
 
@@ -219,7 +219,7 @@
     }
 
     &>.form-row:nth-of-type(2) {
-        grid-template-columns: 1fr 6rem 5rem 6rem;
+        grid-template-columns: 1fr 7rem 4rem 6rem;
     }
 
     &>.table-area {
@@ -1002,4 +1002,46 @@ main[data-page$="/productPage.js"] .arrival-status-row>[data-action="arrival-ite
     #table-01 td[data-field="assignedEmployeeNames"]::before {
         content: "配送・工事担当者";
     }
+}
+
+/******************************************************************************************************* 完了済み伝票 */
+
+/* 基本情報を枠線なしで表示する（備考を除く） */
+.order-completed-view #tab-11 :is(.normal-input, .normal-select, .normal-textarea):not([name="remarks"]) {
+    border: none;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    outline: none;
+    padding: .25rem 0;
+    color: inherit;
+    font-weight: normal;
+}
+
+/* 完了済み伝票の選択操作を禁止する */
+.order-completed-view #tab-11 select {
+    pointer-events: none;
+}
+
+/* 日付・時刻の選択アイコンを非表示にする */
+.order-completed-view #tab-11 input::-webkit-calendar-picker-indicator {
+    display: none;
+}
+
+/* 商品・作業の登録欄を非表示にする */
+.order-completed-view :is(#tab-12, #tab-13) > .form-row {
+    display: none;
+}
+
+/* 商品・作業の削除ボタンを非表示にする */
+.order-completed-view :is(
+    [data-action="delete-order-item"],
+    [data-action="delete-order-work"]
+) {
+    display: none;
+}
+
+/* 商品・作業一覧にタブ全体の高さを使用する */
+.order-completed-view :is(#tab-12, #tab-13) {
+    grid-template-rows: minmax(0, 1fr);
 }

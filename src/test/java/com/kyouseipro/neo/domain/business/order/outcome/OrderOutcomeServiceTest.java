@@ -9,10 +9,11 @@ import com.kyouseipro.neo.common.exception.BusinessException;
 import com.kyouseipro.neo.sql.repository.*;
 import com.kyouseipro.neo.sql.provider.Tables;
 import com.kyouseipro.neo.domain.business.order.history.OrderHistoryRepository;
+import com.kyouseipro.neo.domain.business.order.price.OrderWorkPriceService;
 class OrderOutcomeServiceTest {
     final SqlRepository sql=mock(SqlRepository.class);final BaseSqlRepository base=mock(BaseSqlRepository.class);
     final OrderHistoryRepository history=mock(OrderHistoryRepository.class);
-    final OrderOutcomeService service=new OrderOutcomeService(sql,base,history);
+    final OrderOutcomeService service = new OrderOutcomeService(sql, base, history, mock(OrderWorkPriceService.class));
     final LocalDate day=LocalDate.of(2026,10,18);Map<String,Object> row;
     @BeforeEach void setup(){row=new HashMap<>(Map.of("version",3,"orderStatus","ACTIVE","visitDate",java.sql.Date.valueOf(day)));
         when(sql.selectMap(contains("SYSDATETIME"),anyList())).thenReturn(List.of(Map.of("reportedAt",java.sql.Timestamp.valueOf("2026-11-01 15:00:00"))));

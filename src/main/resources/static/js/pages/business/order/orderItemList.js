@@ -13,10 +13,12 @@ export function createOrderItemFormListController() {
         items: [],
         originalItems: [],
         table: null,
+        readOnly: false,
 
         // init(initialItems = []) {
-        init(initialItems = [], formController = null) {
+        init(initialItems = [], formController = null, readOnly = false) {
             this.formController = formController;
+            this.readOnly = readOnly;
 
             this.items = structuredClone(initialItems).map(item => ({
                 ...item,
@@ -45,6 +47,7 @@ export function createOrderItemFormListController() {
         },
 
         add(item) {
+            if (this.readOnly) return;
 
             const newItem = {
                 ...structuredClone(item),
@@ -57,15 +60,9 @@ export function createOrderItemFormListController() {
             this.table.reload();
         },
 
-        // remove(id) {
-        //     this.items = this.items.filter(
-        //         item => String(item._tempId) !== String(id)
-        //     );
-
-        //     this.table.setData(this.items);
-        //     this.table.reload();
-        // },
         remove(id) {
+            if (this.readOnly) return;
+
             this.items = this.items.filter(
                 item => String(item._tempId) !== String(id)
             );
@@ -82,10 +79,6 @@ export function createOrderItemFormListController() {
             return structuredClone(this.items);
         },
 
-        // hasChanges() {
-        //     return JSON.stringify(this.items)
-        //         !== JSON.stringify(this.originalItems);
-        // },
         hasChanges() {
             const normalizeItems = (items) => {
                 return items.map(item => {

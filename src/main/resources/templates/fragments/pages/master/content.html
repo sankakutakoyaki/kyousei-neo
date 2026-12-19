@@ -6,6 +6,7 @@
         <ul class="tab-menu">
             <li class="tab-menu-item is-active" data-action="tab" data-group="master-tabs" data-tab="tab-01">商品</li>
             <li class="tab-menu-item" data-action="tab" data-group="master-tabs" data-tab="tab-02">作業</li>
+            <li class="tab-menu-item" data-action="tab" data-group="master-tabs" data-tab="tab-03" sec:authorize="hasAnyAuthority('APPROLE_admin', 'APPROLE_master')">荷主別単価</li>
         </ul>
         <div class="tab-panel is-show" id="tab-01" data-tab-content="master-tabs">
             <div class="table-area" data-controller="itemMaster">
@@ -19,6 +20,43 @@
                 <header th:replace="~{fragments/pages/master/header :: headerFragment('02')}"></header>
                 <section th:replace="~{fragments/table/body :: normalFragment('table-header-02', 'table-02')}"></section>
                 <footer th:replace="~{fragments/table/footer :: datetimeFragment('footer-02')}"></footer>
+            </div>
+        </div>
+        <div class="tab-panel" id="tab-03" data-tab-content="master-tabs" sec:authorize="hasAnyAuthority('APPROLE_admin', 'APPROLE_master')">
+            <div class="client-price-toolbar">
+                <div class="form-parts">
+                    <label for="client-price-company">荷主</label>
+                    <select id="client-price-company" class="normal-select">
+                        <option value="">選択してください</option>
+                    </select>
+                </div>
+                <div class="form-parts">
+                    <label for="client-price-date">適用開始日</label>
+                    <input type="date" id="client-price-date" class="normal-input">
+                </div>
+                <div class="form-parts">
+                    <label></label>
+                    <button type="button" class="normal-btn ok" data-client-price-action="search">検索</button>
+                </div>
+                <div class="form-parts">
+                    <label></label>
+                    <button type="button" class="normal-btn ok" data-client-price-action="save" disabled>一括保存</button>
+                </div>
+            </div>
+            <p class="client-price-status" data-client-price-status role="status" aria-live="polite"></p>
+            <div class="client-price-table-scroll" data-enterfocus="client-price-list">
+                <table class="client-price-table">
+                    <thead>
+                        <tr>
+                            <th>コード</th>
+                            <th>作業名</th>
+                            <th class="text-right">適用単価</th>
+                            <th>適用開始日</th>
+                            <th class="text-right">新単価</th>
+                        </tr>
+                    </thead>
+                    <tbody data-client-price-body></tbody>
+                </table>
             </div>
         </div>
     </div>

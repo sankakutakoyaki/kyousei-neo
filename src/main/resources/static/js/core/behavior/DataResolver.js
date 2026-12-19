@@ -251,8 +251,15 @@ async function resolveProduct(context, type) {
         : Array.isArray(res?.data) ? res.data[0] : res?.data;
     const scope = group.closest?.("form") ?? group.closest?.(".tab-panel") ?? group;
     const fields = type === "item"
-        ? {"item-name": "itemName", "item-maker": "itemMaker", "item-model": "itemModel"}
-        : {"order-work-name": "workName", "order-work-price": "workPrice"};
+        ? {
+            "item-name": "itemName",
+            "item-maker": "itemMaker",
+            "item-model": "itemModel"
+        }
+        : {
+            "order-work-name": "workName",
+            "order-work-price": "workPrice"
+        };
     for (const [name, key] of Object.entries(fields)) {
         const field = scope.querySelector(`[name="${name}"]`);
         if (field) updateField(field, data?.[key] ?? "");

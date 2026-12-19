@@ -112,11 +112,10 @@ public class OrderQuery {
             )
             """.formatted(WorkResultSummarySql.JOIN + OrderAssigneeSql.JOIN + """
             CROSS APPLY (SELECT CASE
-                WHEN o.order_status='CANCELLED' THEN 'CANCELLED'
-                WHEN o.order_status='COMPLETED' OR o.state=2 OR (o.order_status='ACTIVE'
-                    AND result_summary.completed_count>0 AND result_summary.failed_count=0
-                    AND result_summary.postponed_count=0 AND result_summary.unreported_count=0 AND result_summary.absent_count=0) THEN 'COMPLETED'
-                ELSE o.order_status END AS filter_status) result_filter
+                WHEN o.order_status = 'CANCELLED' THEN 'CANCELLED'
+                WHEN o.order_status = 'COMPLETED' OR o.state = 2 THEN 'COMPLETED'
+                ELSE o.order_status
+            END AS filter_status) result_filter
             """, column, column, column)
             + ACCESS_CONDITION;
 
@@ -167,6 +166,7 @@ public class OrderQuery {
                 order_people.assigned_employee_names,order_crews.assigned_crew_count,
                 CONVERT(char(10),COALESCE(o.visit_date,o.last_work_date),23) AS assigned_work_date,
                 o.dispatch_category,
+                o.customer_payment_type,
                 o.version,
                 o.state,
                 o.order_status,
@@ -198,12 +198,10 @@ public class OrderQuery {
             ) completion_names
             """ + WorkResultSummarySql.JOIN + OrderAssigneeSql.JOIN + """
             CROSS APPLY (SELECT CASE
-                WHEN o.order_status='CANCELLED' THEN 'CANCELLED'
-                WHEN o.order_status='COMPLETED' OR o.state=2 OR (o.order_status='ACTIVE'
-                    AND result_summary.completed_count>0 AND result_summary.failed_count=0
-                    AND result_summary.postponed_count=0 AND result_summary.unreported_count=0
-                    AND result_summary.absent_count=0) THEN 'COMPLETED'
-                ELSE o.order_status END AS filter_status) result_filter
+                WHEN o.order_status = 'CANCELLED' THEN 'CANCELLED'
+                WHEN o.order_status = 'COMPLETED' OR o.state = 2 THEN 'COMPLETED'
+                ELSE o.order_status
+            END AS filter_status) result_filter
             WHERE (o.state = ? OR o.state = 2)
             AND o.order_id = ?
             """ + ACCESS_CONDITION;

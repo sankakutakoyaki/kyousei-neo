@@ -14,7 +14,9 @@ export function validate(form){
             v = v.trim();
         }
         // required
-        if(el.dataset.required && v === ""){
+        if (el.dataset.required && (
+            v === "" || (el.dataset.requiredZero === "true" && String(v) === "0")
+        )) {
             messages.push(el.dataset.required);
             if(!focusTarget){
                 focusTarget = el;
@@ -90,7 +92,9 @@ export function hasRequiredInput(form, selector = null){
             value = value.trim();
         }
 
-        if(el.dataset.required && value === ""){
+        if (el.dataset.required && (
+            value === "" || (el.dataset.requiredZero === "true" && String(value) === "0")
+        )) {
             return false;
         }
     }

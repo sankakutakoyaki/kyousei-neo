@@ -10,6 +10,8 @@ import com.kyouseipro.neo.common.exception.BusinessException;
 import com.kyouseipro.neo.sql.repository.*;
 import com.kyouseipro.neo.sql.provider.Tables;
 import com.kyouseipro.neo.domain.business.order.history.OrderHistoryRepository;
+import com.kyouseipro.neo.domain.business.order.price.OrderWorkPriceService;
+
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -18,6 +20,7 @@ public class OrderOutcomeService {
     private final SqlRepository sql;
     private final BaseSqlRepository base;
     private final OrderHistoryRepository histories;
+    private final OrderWorkPriceService orderWorkPriceService;
 
     @Transactional
     public void record(long id, Integer expectedVersion, String type, String reason, String cancelReason,
@@ -42,6 +45,9 @@ public class OrderOutcomeService {
             throw new BusinessException("受注が更新されています。開き直してください。");
         if ("CANCELLED".equals(current.get("orderStatus")))
             throw new BusinessException("キャンセル済みの受注です。");
+        // 精算完了後の作業結果は通常の結果報告から変更させない
+        if (OrderStatus.COMPLETED.name().equals(current.get("orderStatus")))
+            throw new BusinessException("精算完了済みの受注です。");
         var result = EnumUtil.byName(WorkResultType.class, type);
         if (!OrderStatus.CANCELLED.name().equals(type) && (result == null || !result.isReportable()))
             throw new BusinessException("結果を選択してください。");
@@ -55,10 +61,18 @@ public class OrderOutcomeService {
         if (!"CANCELLED".equals(type) && (day == null || (planned != null && !planned.equals(day.toString()))
                 || (planned == null && last != null && !last.equals(day.toString()))))
             throw new BusinessException("訪問予定が変更されています。開き直してください。");
-        // 更新後の受注状態と、新たに完了したかどうかを判定する
+            
+        // 作業結果に応じた受注状態を取得する
         OrderStatus nextStatus = result == null ? OrderStatus.CANCELLED : result.getOrderStatus();
-        boolean newlyCompleted = nextStatus == OrderStatus.COMPLETED
-            && !OrderStatus.COMPLETED.name().equals(current.get("orderStatus"));
+
+        // 作業完了報告時に荷主請求単価を確定する
+        if (nextStatus == OrderStatus.AWAITING_SETTLEMENT
+                && !OrderStatus.AWAITING_SETTLEMENT.name().equals(
+                    current.get("orderStatus")
+                )) {
+
+            orderWorkPriceService.finalizeClientPrices(id, day, editor);
+        }
 
         Map<String,Object> data=new LinkedHashMap<>();
         data.put("orderId",id);data.put("version",current.get("version"));
@@ -74,14 +88,8 @@ public class OrderOutcomeService {
         }
         data.put("outcomeReportedAt",
                 sql.selectMap("SELECT SYSDATETIME() AS reported_at", List.of()).get(0).get("reportedAt"));
-        base.update(Tables.ORDER_BY_IDS,data,editor);
-
-        // 新たに完了した場合のみ、完了時点の名称を保存する
-        if (newlyCompleted) {
-            saveCompletionNames(id, ((Number) current.get("version")).intValue());
-        }
-
-        histories.recordSaved(id,false,editor);
+        base.update(Tables.ORDER_BY_IDS, data, editor);
+        histories.recordSaved(id, false, editor);
     }
 
     // 完了時点の元請会社・営業所・担当者名称を保存する

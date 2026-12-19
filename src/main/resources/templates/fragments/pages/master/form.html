@@ -52,6 +52,7 @@
 
 <th:block th:fragment="form02Fragment()">
     <div class="dialog-content">
+
         <!-- 作業コード -->
         <div class="form-row">
             <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
@@ -59,11 +60,13 @@
                     'text':'作業コード',
                     'id':'orderWorkCode12',
                     'name':'work-code',
-                    'index': 1,
-                    'format': 'code'
+                    'index':1,
+                    'format':'code',
+                    'required':'作業コードを入力してください。'
                 }}
             )}"></th:block>
         </div>
+
         <!-- 作業名 -->
         <div class="form-row">
             <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
@@ -72,21 +75,49 @@
                     'id':'orderWorkName12',
                     'name':'work-name',
                     'index': 2,
-                    'required': '作業名を入力してください。'
+                    'required':'作業名を入力してください。'
                 }}
             )}"></th:block>
         </div>
-        <!-- 金額 -->
+
+        <!-- 標準単価 -->
         <div class="form-row">
             <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
                 {
-                    'text':'金額',
+                    'text':'標準単価',
                     'id':'orderWorkPrice12',
                     'name':'work-price',
                     'index': 3,
-                    'format': 'num'
+                    'format':'num'
                 }}
             )}"></th:block>
         </div>
+
+        <!-- 社員評価単価 -->
+        <div class="form-row">
+            <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
+                {
+                    'text':'評価単価',
+                    'id':'evaluationPrice12',
+                    'name':'evaluation-price',
+                    'index': 4,
+                    'format':'num'
+                }}
+            )}"></th:block>
+        </div>
+
+        <!-- 協力会社支払単価 -->
+        <div class="form-row">
+            <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
+                {
+                    'text':'協力会社支払単価',
+                    'id':'partnerPrice12',
+                    'name':'partner-price',
+                    'index': 5,
+                    'format':'num'
+                }}
+            )}"></th:block>
+        </div>
+
     </div>
 </th:block>

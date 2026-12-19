@@ -54,14 +54,14 @@ export function createOrderPage(config) {
             ...config.actions,
             "add-order-item": async (controller) => {
                 const form = controller.getActiveForm();
-                if(!form) return;
+                if (!form || form.itemList?.readOnly) return;
                 const formEl = document.getElementById(form.formId);
-                if(!formEl || !form.itemList) return;
+                if (!formEl || !form.itemList) return;
                 addOrderItem(form, formEl, form.itemList);
             },
             "add-order-work": async (controller) => {
                 const form = controller.getActiveForm();
-                if (!form) return;
+                if (!form || form.workList?.readOnly) return;
                 const formEl = document.getElementById(form.formId);
                 if (!formEl || !form.workList) return;
                 addOrderWork(form, formEl, form.workList);
@@ -107,10 +107,18 @@ const createOrderForm = (controller, options = {}) => {
                 works = await OrderRepository.findWorks({ state: APP.cache.common.state.INITIAL, orderId: data.orderId });
             }
             if (!canApply()) return;
-            itemList.init(items, form);
-            workList.init(works, form);
+            // 完了済み伝票の商品・作業明細は閲覧専用にする
+            const completed = isCompletedOrder(data);
+            const readOnly = completed || currentForm.readOnly || isMobileReadOnly(controller.key);
+
+            itemList.init(items, form, readOnly);
+            workList.init(works, form, readOnly);
+
             const title = formEl.querySelector(".dialog-header > span");
-            if (title) title.textContent = isMobileReadOnly(controller.key) ? "受注詳細（閲覧）" : "受注編集";
+            if (title) {
+                title.textContent = completed ? "受注詳細（完了）"
+                    : readOnly ? "受注詳細（閲覧）" : "受注編集";
+            }
             const source = formEl.querySelector("[data-ocr-source]");
             if (source) {
                 source.hidden = !data?.ocrLogId;
@@ -124,8 +132,9 @@ const createOrderForm = (controller, options = {}) => {
             const assignees = formEl.querySelector("[data-order-assignees]");
             if (assignees) assignees.textContent = orderAssigneesText(data);
 
-            // 完了済み伝票の名称を表示する
+            // 完了済み伝票の名称表示と編集制限
             renderCompletionNames(formEl, data);
+            applyCompletedView(formEl, completed);
 
             // 結果・キャンセルボタンを初期化する
             const outcomeButton = formEl.querySelector("[data-order-outcome-open]");
@@ -160,11 +169,27 @@ const createOrderForm = (controller, options = {}) => {
             attachmentManager ??= new AttachmentManager(formEl?.querySelector("[data-attachment-manager]"));
             await attachmentManager.open(data?.orderId);
         },
-        buildAdditionalPayload: () => ({
-            ...(form.currentEntity?.ocrLogId ? { ocrLogId: form.currentEntity.ocrLogId } : {}),
-            items: itemList.getItems(),
-            works: workList.getItems()
-        }),
+        buildAdditionalPayload: () => {
+            // 完了済み伝票では商品・作業明細を送信しない
+            if (isCompletedOrder(form.currentEntity)) return {};
+
+            return {
+                ...(form.currentEntity?.ocrLogId ? { ocrLogId: form.currentEntity.ocrLogId } : {}),
+                items: itemList.getItems(),
+                works: workList.getItems()
+            };
+        },
+        // 完了済み伝票では備考のみ保存する
+        beforeSave: (payload) => {
+            if (!isCompletedOrder(form.currentEntity)) return;
+
+            const remarks = document.getElementById("remarks11").value;
+            const orderId = form.currentEntity.orderId;
+            const version = form.currentEntity.version;
+
+            Object.keys(payload).forEach(key => delete payload[key]);
+            Object.assign(payload, { orderId, version, remarks });
+        },
         hasAdditionalChanges: () => {
             return (
                 itemList.hasChanges() ||
@@ -190,10 +215,15 @@ const createOrderForm = (controller, options = {}) => {
     return form;
 };
 
+// 一覧・詳細で使用する完了状態を判定する
+function isCompletedOrder(data) {
+    return !!data?.orderId
+        && (data?.displayOrderStatus ?? data?.orderStatus) === "COMPLETED";
+}
+
 // 完了済み伝票は保存時の名称を変更不可で表示する
 function renderCompletionNames(formEl, data) {
-    const completed = !!data?.orderId
-        && (data?.displayOrderStatus ?? data?.orderStatus) === "COMPLETED";
+    const completed = isCompletedOrder(data);
     const hasSnapshot = Number(data?.hasCompletionNames) === 1;
 
     // 未完了時は編集用コンボボックスを表示する
@@ -219,6 +249,44 @@ function renderCompletionNames(formEl, data) {
     }
 }
 
+// 完了済み伝票の基本情報を閲覧専用にする
+function applyCompletedView(formEl, completed) {
+    if (completed) applyCompletedView(formEl, false);
+    formEl.classList.toggle("order-completed-view", completed);
+
+    // 基本情報は備考を除いて変更不可にする
+    formEl.querySelectorAll(
+        "#tab-11 input:not([type='hidden']), #tab-11 textarea, #tab-11 select"
+    ).forEach(el => {
+        if (el.name === "remarks" || el.hasAttribute("data-order-completion-name")) return;
+
+        if (completed) {
+            el.dataset.completedLocked = "true";
+
+            if (el instanceof HTMLSelectElement) {
+                el.dataset.completedTabindex = el.getAttribute("tabindex") ?? "";
+                el.tabIndex = -1;
+                el.setAttribute("aria-disabled", "true");
+            } else {
+                el.dataset.completedReadOnly = String(el.readOnly);
+                el.readOnly = true;
+            }
+        } else if (el.dataset.completedLocked === "true") {
+            if (el instanceof HTMLSelectElement) {
+                const tabindex = el.dataset.completedTabindex;
+                if (tabindex) el.setAttribute("tabindex", tabindex);
+                else el.removeAttribute("tabindex");
+                el.removeAttribute("aria-disabled");
+                delete el.dataset.completedTabindex;
+            } else {
+                el.readOnly = el.dataset.completedReadOnly === "true";
+                delete el.dataset.completedReadOnly;
+            }
+            delete el.dataset.completedLocked;
+        }
+    });
+}
+
 function getValue(form, name) {
     return form.querySelector(`[name="${name}"]`)?.value?.trim() ?? "";
 }
@@ -232,26 +300,52 @@ function clearInputs(form, names, focusName) {
 }
 
 function clearOrderItemInput(form) {
-    clearInputs(form, ["jan-code", "item-name", "item-maker", "item-model", "item-quantity"], "jan-code");
+    clearInputs(form, [
+        "jan-code", "item-name", "item-maker", "item-model",
+        "item-quantity", "item-payment"
+    ], "jan-code");
 }
 
 function clearOrderWorkInput(form) {
-    clearInputs(form, ["order-work-code", "order-work-name", "order-work-price", "order-work-quantity"], "order-work-code");
+    clearInputs(form, [
+        "order-work-code",
+        "order-work-name",
+        "order-work-price",
+        "order-work-quantity"
+    ], "order-work-code");
+}
+
+// 数量・金額がSQL Serverのint型で扱える整数か確認する
+function isValidOrderInteger(value, minimum = 0) {
+    return Number.isInteger(value)
+        && value >= minimum
+        && value <= 2147483647;
 }
 
 function addOrderItem(formController, formEl, itemList) {
     const quantity = getValue(formEl, "item-quantity");
+    const payment = getValue(formEl, "item-payment");
+
     const item = {
         janCode: getValue(formEl, "jan-code"),
         itemMaker: getValue(formEl, "item-maker"),
         itemName: getValue(formEl, "item-name"),
         itemModel: getValue(formEl, "item-model"),
-        itemQuantity: quantity ? Number(quantity) : 1
+        itemQuantity: quantity ? Number(quantity) : 1,
+        itemPayment: payment ? Number(payment) : 0
     };
+
     if (!item.itemName) {
         DialogService.error("商品名を入力してください");
         return;
     }
+
+    if (!isValidOrderInteger(item.itemQuantity, 1)
+        || !isValidOrderInteger(item.itemPayment)) {
+        DialogService.error("商品単価・数量を確認してください");
+        return;
+    }
+
     itemList.add(item);
     clearOrderItemInput(formEl);
     formController.updateSubmitState();
@@ -260,16 +354,26 @@ function addOrderItem(formController, formEl, itemList) {
 function addOrderWork(formController, formEl, workList) {
     const price = getValue(formEl, "order-work-price");
     const quantity = getValue(formEl, "order-work-quantity");
+
     const work = {
         orderWorkCode: getValue(formEl, "order-work-code"),
         orderWorkName: getValue(formEl, "order-work-name"),
         orderWorkPrice: price ? Number(price) : 0,
-        orderWorkQuantity: quantity ? Number(quantity) : 1
+        orderWorkQuantity: quantity ? Number(quantity) : 1,
+        paymentType: "ORDER_DEFAULT"
     };
+
     if (!work.orderWorkName) {
         DialogService.error("作業名を入力してください");
         return;
     }
+
+    if (!isValidOrderInteger(work.orderWorkQuantity, 1)
+        || !isValidOrderInteger(work.orderWorkPrice)) {
+        DialogService.error("作業単価・数量を確認してください");
+        return;
+    }
+
     workList.add(work);
     clearOrderWorkInput(formEl);
     formController.updateSubmitState();

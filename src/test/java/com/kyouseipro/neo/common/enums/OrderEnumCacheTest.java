@@ -18,7 +18,7 @@ class OrderEnumCacheTest {
         var common=OrderEnumCache.common();var labels=(Map<?,?>)common.get("orderEnums");
         assertEquals(EnumUtil.toNameLabels(WorkResultType.class),labels.get("workResult"));
         assertEquals(EnumUtil.toNameLabels(PhotoCategory.class),labels.get("photoCategory"));
-        assertEquals(List.of("INCOMPLETE","COMPLETED","CANCELLED","ALL"),EnumUtil.toNameCombo(OrderStatusFilter.class).stream().map(row->row.get("value")).toList());
+        assertEquals(List.of("INCOMPLETE", "AWAITING_SETTLEMENT", "COMPLETED", "CANCELLED", "ALL"),EnumUtil.toNameCombo(OrderStatusFilter.class).stream().map(row->row.get("value")).toList());
         assertEquals("その他",OrderCancelReason.OTHER.getLabel());
     }
 }

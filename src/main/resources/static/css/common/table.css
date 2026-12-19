@@ -29,6 +29,20 @@
     padding-right: 3.2rem;
 }
 
+/* 本文と同じスクロールバー領域をヘッダーにも確保する */
+@media screen and (min-width: 561px) {
+    .normal-table:not(.shift-month-table) > thead:has(+ tbody.scroll-area) {
+        overflow: hidden;
+        scrollbar-gutter: stable;
+    }
+
+    /* スクロールバー幅の二重補正を防ぐ */
+    .normal-table.has-scrollbar:not(.shift-month-table)
+        > thead:has(+ tbody.scroll-area) tr:has(th) {
+        padding-right: 2rem;
+    }
+}
+
 /* ヘッダーを浮かせる */
 .normal-table tr[name="table-header"] {
     position: sticky;

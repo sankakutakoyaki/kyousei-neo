@@ -79,18 +79,17 @@ export const createOrderItemFormListColumns = () => [
         `
     },
     {
+        field: "itemPayment",
+        label: "商品単価",
+        class: "text-right",
+        render: item => `<span>${escapeHtml(item.itemPayment ?? 0)}</span>`
+    },
+    {
         field: "itemQuantity",
         label: "数量",
         render: (item) => `
             <span>${escapeHtml(item.itemQuantity)}</span>
         `
-        // render: (item) => `
-        //     <input
-        //         class="normal-input frameless text-right"
-        //         data-id="${item._tempId}"
-        //         value="${item.quantity ?? 1}"
-        //         min="1">
-        // `
     },
     {    
         field: "action",
@@ -117,10 +116,9 @@ export const createOrderWorkFormListColumns = () => [
     },
     {
         field: "orderWorkPrice",
-        label: "金額",
-        render: (item) => `
-            <span>${escapeHtml(item.orderWorkPrice)}</span>
-        `
+        label: "作業単価",
+        class: "text-right",
+        render: item => `<span>${escapeHtml(item.orderWorkPrice)}</span>`
     },
     {
         field: "orderWorkQuantity",

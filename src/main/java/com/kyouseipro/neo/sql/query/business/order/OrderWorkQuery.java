@@ -16,6 +16,7 @@ public class OrderWorkQuery {
                 o.order_work_code,
                 o.order_work_name,
                 o.order_work_price,
+                o.payment_type,
                 o.order_work_quantity,
                 o.remarks,
                 o.version,
@@ -36,6 +37,7 @@ public class OrderWorkQuery {
                 o.order_work_code,
                 o.order_work_name,
                 o.order_work_price,
+                o.payment_type,
                 o.order_work_quantity,
                 o.remarks,
                 o.version,
@@ -55,6 +57,7 @@ public class OrderWorkQuery {
                 o.order_work_code,
                 o.order_work_name,
                 o.order_work_price,
+                o.payment_type,
                 o.order_work_quantity,
                 o.remarks,
                 o.version,
@@ -73,6 +76,8 @@ public class OrderWorkQuery {
             new CsvColumn("orderWorkName", "作業内容"),
             new CsvColumn("orderWorkPrice", "金額"),
             new CsvColumn("orderWorkQuantity", "数量"),
+            new CsvColumn("orderWorkPrice", "金額"),
+            new CsvColumn("paymentType", "支払区分"),
             new CsvColumn("remarks", "備考")
         );
 
