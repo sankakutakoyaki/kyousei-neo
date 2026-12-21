@@ -24,6 +24,7 @@ public class Tables {
         public static final TableMeta ORDER_BY_IDS = new TableMeta("orders", "orderId", "state", "version");
         public static final TableMeta ORDER_ITEM_BY_IDS = new TableMeta("order_items", "orderItemId", "state", "version");
         public static final TableMeta ORDER_WORK_BY_IDS = new TableMeta("order_works", "orderWorkId", "state", "version");
+        public static final TableMeta ORDER_CASH_DISCOUNT_BY_IDS = new TableMeta("order_cash_discounts", "orderCashDiscountId", "state", "version");
         public static final TableMeta ITEM_MASTER_BY_IDS = new TableMeta("item_masters", "itemMasterId", "state", "version");
         public static final TableMeta WORK_MASTER_BY_IDS = new TableMeta("work_masters", "workMasterId", "state", "version");
         public static final TableMeta EMPLOYEE_WORK_CATEGORY_BY_IDS = new TableMeta("employee_work_categories", "employeeWorkCategoryId", "state", "version");

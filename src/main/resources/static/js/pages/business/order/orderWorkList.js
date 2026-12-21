@@ -57,6 +57,7 @@ export function createOrderWorkFormListController() {
 
             this.table.setData(this.items);
             this.table.reload();
+            this.onChanged?.();
         },
 
         remove(id) {
@@ -67,6 +68,7 @@ export function createOrderWorkFormListController() {
 
             this.table.setData(this.items);
             this.table.reload();
+            this.onChanged?.();
 
             this.formController?.setSubmitEnabled(
                 this.formController.canSubmit()
@@ -95,6 +97,7 @@ export function createOrderWorkFormListController() {
 
             this.table.setData(this.items);
             this.table.reload();
+            this.onChanged?.();
         },
 
         initEvents() {

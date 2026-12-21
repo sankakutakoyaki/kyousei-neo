@@ -15,7 +15,9 @@ import com.kyouseipro.neo.domain.business.order.history.OrderHistoryRepository;
 import com.kyouseipro.neo.domain.business.order.arrival.OrderItemArrivalService;
 import com.kyouseipro.neo.domain.business.order.ocr.OrderOcrAttachmentService;
 import com.kyouseipro.neo.domain.business.order.ocr.repository.OrderOcrLogRepository;
+import com.kyouseipro.neo.domain.business.order.payment.OrderCashDiscountService;
 import com.kyouseipro.neo.domain.business.order.price.OrderWorkPriceService;
+import com.kyouseipro.neo.domain.business.order.recycle.OrderRecycleService;
 import com.kyouseipro.neo.sql.model.*;
 import com.kyouseipro.neo.sql.provider.Tables;
 import com.kyouseipro.neo.sql.repository.*;
@@ -34,7 +36,9 @@ class OrderHistoryTest {
         sql,
         mock(OrderOcrLogRepository.class),
         mock(OrderOcrAttachmentService.class),
-        prices
+        prices,
+        mock(OrderCashDiscountService.class),
+        mock(OrderRecycleService.class)
     );
 
     private final QueryDefinition definition = new QueryDefinition(

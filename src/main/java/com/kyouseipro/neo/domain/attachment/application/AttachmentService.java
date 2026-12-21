@@ -5,8 +5,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -67,10 +70,65 @@ public class AttachmentService {
 
     @Transactional
     public void deleteFile(long id) {
-        AttachmentFile file = findFile(id);
-        repository.deleteFile(id);
-        deleteQuietly(file.path());
+        // 実ファイルの存在にかかわらずDBの登録情報を取得する
+        AttachmentFile file = repository.findFile(positive(id, "ファイル"));
+
+        if (file == null) {
+            throw new BusinessException("ファイルが見つかりません。");
+        }
+
+        Path root = attachmentRoot();
+        Path path = root.resolve(file.path()).normalize();
+
+        // 保存領域外のファイルを削除させない
+        if (!path.startsWith(root) || path.equals(root)) {
+            throw new BusinessException("ファイルの保存先が不正です。");
+        }
+
+        try {
+            Path directory = path.getParent();
+
+            // 保存先フォルダにアクセスできることを確認する
+            if (!Files.readAttributes(
+                    directory, BasicFileAttributes.class,
+                    LinkOption.NOFOLLOW_LINKS).isDirectory()) {
+                throw new BusinessException("添付ファイルの保存先を確認してください。");
+            }
+            boolean exists;
+
+            try {
+                var attributes = Files.readAttributes(
+                    path, BasicFileAttributes.class,
+                    LinkOption.NOFOLLOW_LINKS
+                );
+
+                if (!attributes.isRegularFile()) {
+                    throw new BusinessException("削除対象のファイルが不正です。");
+                }
+                exists = true;
+            } catch (NoSuchFileException e) {
+                // 保存先が有効で、実ファイルだけが存在しない場合
+                if (!Files.readAttributes(
+                        directory, BasicFileAttributes.class,
+                        LinkOption.NOFOLLOW_LINKS).isDirectory()) {
+                    throw new BusinessException("添付ファイルの保存先を確認してください。");
+                }
+                exists = false;
+            }
+
+            // DBの登録情報を論理削除する
+            repository.deleteFile(id);
+
+            // 実ファイルが存在する場合のみ削除する
+            if (exists) {
+                Files.delete(path);
+            }
+
+        } catch (IOException e) {
+            throw new SystemException("添付ファイルの削除に失敗しました。", e);
+        }
     }
+
 
     @Transactional
     public void deleteGroup(long id) {

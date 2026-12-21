@@ -1,0 +1,82 @@
+@charset "UTF-8";
+
+/* 集金タブ */
+#order-cash-tab.is-show {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    align-content: start;
+    gap: 1rem;
+}
+
+/* 集金金額の内訳 */
+.order-cash-summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .6rem 2rem;
+    padding: 1rem;
+    margin: 0;
+    background-color: #f6f7f8;
+    border-radius: .5rem;
+}
+
+.order-cash-summary dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.order-cash-total {
+    padding-top: .6rem;
+    border-top: 1px solid var(--br);
+    font-size: 1.4rem;
+    font-weight: 600;
+}
+
+.order-cash-invalid [data-cash-total="expected"] {
+    color: #c62828;
+}
+
+/* 値引き登録欄 */
+.order-cash-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 9rem 6rem;
+    align-items: end;
+    gap: .5rem;
+}
+
+.order-cash-editor[hidden] {
+    display: none;
+}
+
+.order-cash-editor [data-discount-amount] {
+    text-align: right;
+}
+
+/* 値引き明細一覧 */
+.order-cash-discounts-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.order-cash-discounts-table :is(th, td) {
+    padding: .6rem;
+    border-bottom: 1px solid var(--br);
+    overflow-wrap: anywhere;
+}
+
+.order-cash-discounts-table th:first-child {
+    text-align: left;
+}
+
+.order-cash-discounts-table th:nth-child(2) {
+    width: 9rem;
+}
+
+.order-cash-discounts-table th:nth-child(3) {
+    width: 5rem;
+}
+
+.discount-dust.img-btn {
+    width: 3rem;
+}

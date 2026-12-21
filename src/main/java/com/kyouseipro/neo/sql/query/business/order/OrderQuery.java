@@ -167,8 +167,45 @@ public class OrderQuery {
                 CONVERT(char(10),COALESCE(o.visit_date,o.last_work_date),23) AS assigned_work_date,
                 o.dispatch_category,
                 o.customer_payment_type,
-                o.version,
-                o.state,
+                COALESCE((
+                    SELECT
+                        d.order_cash_discount_id AS orderCashDiscountId,
+                        d.discount_name AS discountName,
+                        d.discount_amount AS discountAmount,
+                        d.version
+                    FROM dbo.order_cash_discounts d
+                    WHERE d.order_id = o.order_id
+                        AND d.state = 0
+                    ORDER BY d.order_cash_discount_id
+                    FOR JSON PATH
+                    ), N'[]') AS cash_discounts_json,
+                    COALESCE((
+                        SELECT
+                            r.recycle_id AS recycleId,
+                            r.recycle_number AS recycleNumber,
+                            r.maker_id AS makerId,
+                            m.name AS makerName,
+                            r.item_id AS itemId,
+                            i.name AS itemName,
+                            r.recycling_fee AS recyclingFee,
+                            r.payment_type AS paymentType,
+                            CONVERT(char(10), r.use_date, 23) AS useDate,
+                            CONVERT(char(10), r.delivery_date, 23) AS deliveryDate,
+                            CONVERT(char(10), r.shipping_date, 23) AS shippingDate,
+                            CONVERT(char(10), r.loss_date, 23) AS lossDate,
+                            r.version
+                        FROM dbo.recycles r
+                        LEFT JOIN dbo.recycle_makers m
+                            ON m.recycle_maker_id = r.maker_id
+                        LEFT JOIN dbo.recycle_items i
+                            ON i.recycle_item_id = r.item_id
+                        WHERE r.order_id = o.order_id
+                            AND r.state = 0
+                        ORDER BY r.recycle_id
+                        FOR JSON PATH
+                    ), N'[]') AS recycles_json,
+                    o.version,
+                    o.state,
                 o.order_status,
                 result_filter.filter_status AS display_order_status,
                 CASE WHEN completion_names.order_id IS NOT NULL

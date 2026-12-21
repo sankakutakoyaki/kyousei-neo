@@ -117,6 +117,7 @@ public class RecycleSqlBuilder {
         sql.append(logProvider.buildOutput()).append(" INTO ").append(tableVar).append(" ");
         sql.append("""
             WHERE recycle_number = ?
+            AND order_id IS NULL
             AND NOT(state = ?);
         """);
 

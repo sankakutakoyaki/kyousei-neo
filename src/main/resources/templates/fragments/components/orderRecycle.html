@@ -1,0 +1,141 @@
+<th:block th:fragment="panel()">
+    <section class="order-recycle-panel" data-order-recycle-panel>
+        <div class="order-recycle-editor" data-recycle-editor>
+            <!-- 管理票番号 -->
+            <div class="order-recycle-number-row">
+                <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
+                    {
+                        'text':'お問合せ管理票番号',
+                        'id':'order-recycle-number',
+                        'name':'order-recycle-number',
+                        'inputmode':'numeric',
+                        'submit':'none',
+                        'index':1
+                    }
+                })}"></th:block>
+
+                <button tabindex="-1" class="img-btn" type="button"
+                    data-action="barcode-scan"
+                    data-barcode-target="order-recycle-number"
+                    data-barcode-format="CODABAR"
+                    aria-label="バーコード読み取り">
+                    <img src="/icons/camera.png" alt="">
+                </button>
+            </div>
+
+            <div class="order-recycle-code-row">
+                <!-- 品目コード・品目名 -->
+                <div data-resolve="item-code">
+                    <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
+                        {
+                            'text':'コード',
+                            'id':'order-recycle-item-code',
+                            'name':'order-recycle-item-code',
+                            'resolveId':true,
+                            'inputmode':'numeric',
+                            'submit':'none',
+                            'format':'num',
+                            'index':2
+                        }
+                    })}"></th:block>
+
+                    <th:block th:replace="~{fragments/components/box :: selectBoxFragment(${
+                        {
+                            'text':'品目',
+                            'id':'order-recycle-item-name',
+                            'name':'order-recycle-item-name',
+                            'resolveName':true,
+                            'combo':'recycleItemComboList',
+                            'top':'-----',
+                            'submit':'none'
+                        }
+                    })}"></th:block>
+                </div>
+
+                <!-- メーカーコード・メーカー名 -->
+                <div data-resolve="query"
+                    data-query-id="recycleMakerList"
+                    data-param-builder="makerParams"
+                    data-id-key="code"
+                    data-name-key="name"
+                    data-value-key="recycleMakerId">
+
+                    <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
+                        {
+                            'text':'コード',
+                            'id':'order-recycle-maker-code',
+                            'name':'order-recycle-maker-code',
+                            'resolveId':true,
+                            'inputmode':'numeric',
+                            'submit':'none',
+                            'format':'num',
+                            'index':3
+                        }
+                    })}"></th:block>
+
+                    <th:block th:replace="~{fragments/components/box :: inputBoxFragment(${
+                        {
+                            'text':'製造業者等名',
+                            'id':'order-recycle-maker-name',
+                            'name':'order-recycle-maker-name',
+                            'resolveName':true,
+                            'submit':'none',
+                            'disabled':true
+                        }
+                    })}"></th:block>
+
+                    <input type="hidden"
+                        data-role="hidden-id"
+                        data-recycle-maker-id
+                        data-submit="none">
+                </div>
+            </div>
+
+            <!-- 料金・支払区分・使用日 -->
+            <div class="order-recycle-price-row">
+                <div class="form-parts">
+                    <label>税込料金</label>
+                    <input class="normal-input text-right"
+                        data-recycle-fee
+                        data-submit="none"
+                        readonly tabindex="-1">
+                </div>
+
+                <div class="form-parts">
+                    <label>支払区分</label>
+                    <select class="normal-select"
+                        data-recycle-payment-type
+                        data-submit="none" tabindex="4">
+                        <option value="CASH">現地集金</option>
+                        <option value="PREPAID">支払済み</option>
+                    </select>
+                </div>
+
+                <div class="form-parts">
+                    <label></label>
+                    <button class="normal-btn ok" type="button"
+                        data-recycle-add tabindex="5" disabled>登録</button>
+                </div>
+            </div>
+        </div>
+
+        <p class="order-recycle-status" data-recycle-status role="status"></p>
+
+        <!-- 登録済み明細 -->
+        <div class="order-recycle-table-area">
+            <table class="order-recycle-table">
+                <thead>
+                    <tr>
+                        <th>管理票番号</th>
+                        <th>品目／メーカー</th>
+                        <th>料金</th>
+                        <th>支払区分</th>
+                        <th>使用日</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody data-recycle-rows></tbody>
+            </table>
+        </div>
+    </section>
+</th:block>

@@ -61,7 +61,8 @@ public class BusinessPageController {
                 "officeComboList", officeService.findComboClientAll(),
                 "ownOfficeComboList", officeService.findComboByCategory(CompanyCategory.OWN.getCode()),
                 "staffComboList", staffService.findComboAll(),
-                "loginOfficeId", loginOfficeId != null ? loginOfficeId : ""
+                "loginOfficeId", loginOfficeId != null ? loginOfficeId : "",
+                "recycleItemComboList", recycleService.findItemCombo()
             )
         );
     }

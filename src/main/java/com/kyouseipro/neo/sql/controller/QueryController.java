@@ -20,6 +20,7 @@ import com.kyouseipro.neo.common.enums.system.QueryId;
 import com.kyouseipro.neo.common.enums.system.QueryType;
 import com.kyouseipro.neo.common.enums.system.SqlMode;
 import com.kyouseipro.neo.common.exception.BusinessException;
+import com.kyouseipro.neo.domain.business.recycle.application.RecycleService;
 import com.kyouseipro.neo.interfaces.sql.QueryBuilder;
 import com.kyouseipro.neo.security.OfficeAccessService;
 import com.kyouseipro.neo.security.OrderAccessService;
@@ -54,6 +55,7 @@ public class QueryController {
     private final OfficeAccessService officeAccessService;
     private final QueryAuthorizationService queryAuthorizationService;
     private final OrderAccessService orderAccessService;
+    private final RecycleService recycleService;
 
     @PostMapping("/query")
     public Object request(@RequestBody SelectRequest req) {
@@ -123,6 +125,13 @@ public class QueryController {
         orderParams.remove("items");
         orderParams = prepareSaveParams(def, orderParams, isInsert);
 
+        // リサイクル券は受注との紐付けを確認してから保存する
+        if ("recycles".equals(def.getTableMeta().tableName())) {
+            return recycleService.saveStandalone(
+                orderParams, isInsert, editor
+            );
+        }
+
         if (isInsert) {
             Long id = baseRepository.insert(def.getTableMeta(), orderParams, editor);
             return Map.of("data", id, "count", 1);
@@ -156,6 +165,10 @@ public class QueryController {
         @SuppressWarnings("unchecked")
         List<Long> ids = (List<Long>) params.get("ids");
         String editor = currentEditor();
+        // 受注に紐付くリサイクル券の削除を防止する
+        if ("recycles".equals(def.getTableMeta().tableName())) {
+            return recycleService.deleteStandalone(ids, editor);
+        }
         int count = baseRepository.deleteByIds(def.getTableMeta(), ids, editor);
         return Map.of("count", count);
     }

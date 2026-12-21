@@ -79,7 +79,7 @@ export function createRecyclePriceColumns(items){
     ];
         columns.push(
         ...items.map(item => ({
-            field: `price_${item.recycleItemId}`,
+            field: `taxIncludedPrice_${item.recycleItemId}`,
             label: item.name,
             sortable: false,
             default: "",

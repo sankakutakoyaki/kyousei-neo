@@ -1,0 +1,213 @@
+@charset "UTF-8";
+
+/* 商品明細一覧 */
+:is(#table-header-11, #table-11) tr {
+    grid-template-columns: 1fr 1fr 6rem 3rem 4rem;
+}
+
+:is(#table-header-12, #table-12) tr {
+    grid-template-columns: 1fr 6rem 3rem 4rem;
+}
+
+#form-01 {
+    height: 85%;
+    width: 50rem;
+
+    & .dialog-main {
+        height: 100%;
+
+        & .tab-area {
+            overflow: hidden;
+        }
+    }
+}
+
+#form-01 .tab-panel {
+    overflow: hidden;
+    margin-top: 2rem;
+
+    & .form-row {
+        display: grid;
+        gap: .3rem;
+        width: 100%;
+    }
+}
+
+/* 受注基本情報のレイアウト */
+#tab-11>.scroll-area {
+    display: grid;
+    overflow: auto;
+    padding: 0 1rem;
+    row-gap: .5rem;
+    min-width: 0;
+    align-content: start;
+
+    &>.order-dispatch-row {
+        grid-template-columns: auto auto minmax(0, 1fr);
+    }
+    &>.order-client-row,
+    &>.order-number-row,
+    &>.order-title-row,
+    &>.order-remarks-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    &>.order-office-row {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+    }
+    &>.order-visit-row {
+        grid-template-columns: auto minmax(0, 1fr) 15rem;
+    }
+    &>.order-address-row {
+        grid-template-columns: 8rem minmax(0, 1fr);
+    }
+    & .form-parts {
+        min-width: 0;
+    }
+    & :is(input, select, textarea) {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    &>.form-row.none {
+        display: none;
+    }
+}
+
+#tab-12 {
+    grid-template-rows: auto auto 1fr;
+
+    &>.form-row:nth-of-type(1) {
+        grid-template-columns: 11rem 1fr 6rem;
+    }
+
+    &>.form-row:nth-of-type(2) {
+        grid-template-columns: 1fr 1fr 4rem 6rem 6rem;
+    }
+
+    &>.table-area {
+        grid-template-rows: 1fr;
+        margin-top: 0;
+    }
+}
+
+#tab-13 {
+    grid-template-rows: auto auto 1fr;
+
+    &>.form-row:nth-of-type(1) {
+        grid-template-columns: 15rem 1fr;
+    }
+
+    &>.form-row:nth-of-type(2) {
+        grid-template-columns: 1fr 7rem 4rem 6rem;
+    }
+
+    &>.table-area {
+        grid-template-rows: 1fr;
+        margin-top: 0;
+    }
+}
+
+#form-01 textarea[name="remarks"] {
+    min-height: 10rem;
+    resize: vertical;
+}
+
+#form-01 .dialog-main {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+#form-01 .dialog-content {
+    min-height: 0;
+    overflow: hidden;
+    grid-template-rows: minmax(0, 1fr);
+}
+
+#form-01 .dialog-content:has(> [data-ocr-source]:not([hidden])) {
+    grid-template-rows: auto minmax(0, 1fr);
+}
+
+#form-01 .tab-area {
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: auto;
+}
+
+#order-photo-gallery {
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* 配送・工事担当者は複数人の場合も折り返して表示する */
+/* 配送・工事担当者を中央に表示する */
+.order-assignees-detail {
+    min-width: 0;
+    align-self: start;
+    text-align: center;
+}
+.order-assignees-detail > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+@media screen and (max-width: 560px) {
+    #tab-11>.scroll-area>.form-row:nth-of-type(1) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .order-assignees-detail {
+        grid-column: 1 / -1;
+    }
+
+    #table-01 td[data-field="assignedEmployeeNames"] {
+        order: 3;
+    }
+
+    #table-01 td[data-field="assignedEmployeeNames"]::before {
+        content: "配送・工事担当者";
+    }
+}
+
+/******************************************************************************************************* 完了済み伝票 */
+
+/* 基本情報を枠線なしで表示する（備考を除く） */
+.order-completed-view #tab-11 :is(.normal-input, .normal-select, .normal-textarea):not([name="remarks"]) {
+    border: none;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    outline: none;
+    padding: .25rem 0;
+    color: inherit;
+    font-weight: normal;
+}
+
+/* 完了済み伝票の選択操作を禁止する */
+.order-completed-view #tab-11 select {
+    pointer-events: none;
+}
+
+/* 日付・時刻の選択アイコンを非表示にする */
+.order-completed-view #tab-11 input::-webkit-calendar-picker-indicator {
+    display: none;
+}
+
+/* 商品・作業の登録欄を非表示にする */
+.order-completed-view :is(#tab-12, #tab-13) > .form-row {
+    display: none;
+}
+
+/* 商品・作業の削除ボタンを非表示にする */
+.order-completed-view :is(
+    [data-action="delete-order-item"],
+    [data-action="delete-order-work"]
+) {
+    display: none;
+}
+
+/* 商品・作業一覧にタブ全体の高さを使用する */
+.order-completed-view :is(#tab-12, #tab-13) {
+    grid-template-rows: minmax(0, 1fr);
+}

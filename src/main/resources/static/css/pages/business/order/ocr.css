@@ -1,0 +1,35 @@
+@charset "UTF-8";
+
+#order-pdf-drop-area {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 160px;
+    overflow: hidden;
+}
+
+.order-pdf-drop-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    place-items: center;
+    border: 3px dashed #777;
+    background: rgba(255, 255, 255, .86);
+    color: #333;
+    font-size: 1.5rem;
+    pointer-events: none;
+}
+
+#order-pdf-drop-area.drag-over .order-pdf-drop-overlay {
+    display: grid;
+}
+
+#order-pdf-drop-area>.table-wrapper {
+    flex: 1;
+    min-height: 0;
+}
+
+#order-pdf-file-button {
+    align-self: flex-start;
+}

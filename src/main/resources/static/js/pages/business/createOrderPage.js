@@ -10,9 +10,10 @@ import { createOrderWorkFormListController } from "./order/orderWorkList.js";
 import { DialogService } from "../../core/ui/dialog/DialogService.js";
 import { OrderHistoryList } from "../../components/order/OrderHistoryList.js";
 import { orderAssigneesText } from "../../components/order/orderAssignees.js";
-import { OrderPhotoPanel } from "../../components/order/OrderPhotoPanel.js";
 import { OrderOutcomeDialog } from "../../components/order/OrderOutcomeDialog.js";
 import { AttachmentManager } from "../../components/attachment/AttachmentManager.js";
+import { OrderCashPanel } from "../../components/order/OrderCashPanel.js";
+import { OrderRecyclePanel } from "../../components/order/OrderRecyclePanel.js";
 
 export function createOrderPage(config) {
     const defaultForms = {
@@ -75,8 +76,9 @@ const createOrderForm = (controller, options = {}) => {
     const workList = createOrderWorkFormListController();
     let attachmentManager;
     let historyList;
-    let photos;
     let outcomeDialog;
+    let cashPanel;
+    let recyclePanel;
 
     const form = new FormController({
         controller,
@@ -95,6 +97,7 @@ const createOrderForm = (controller, options = {}) => {
             orderId: id
         }),
         onOpen: async (data, currentForm, canApply) => {
+            cashPanel?.close();
             const formEl = document.getElementById(form.formId);
             historyList ??= new OrderHistoryList(formEl?.querySelector("[data-order-history]"),
                 formEl?.querySelector("[data-order-history-tab]"));
@@ -113,6 +116,34 @@ const createOrderForm = (controller, options = {}) => {
 
             itemList.init(items, form, readOnly);
             workList.init(works, form, readOnly);
+
+            // リサイクルタブを初期化する
+            const recycleRoot = formEl.querySelector("[data-order-recycle-panel]");
+            if (recycleRoot) {
+                recyclePanel ??= new OrderRecyclePanel(
+                    recycleRoot,
+                    () => {
+                        cashPanel?.renderAmounts();
+                        form.updateSubmitState();
+                    }
+                );
+                const recycleReadOnly = readOnly || ["AWAITING_SETTLEMENT", "CANCELLED"].includes(data?.orderStatus);
+                recyclePanel.init(data, recycleReadOnly);
+            }
+
+            // 集金タブを初期化する
+            const cashRoot = formEl.querySelector("[data-order-cash-panel]");
+            if (cashRoot) {
+                cashPanel ??= new OrderCashPanel(
+                    cashRoot,
+                    formEl,
+                    itemList,
+                    workList,
+                    recyclePanel,
+                    () => form.updateSubmitState()
+                );
+                cashPanel.init(data, readOnly);
+            }
 
             const title = formEl.querySelector(".dialog-header > span");
             if (title) {
@@ -149,7 +180,10 @@ const createOrderForm = (controller, options = {}) => {
                         }
                     );
                     outcomeButton.addEventListener("click", () => {
-                        if (form.hasChanges() || itemList.hasChanges() || workList.hasChanges()) {
+                        if (form.hasChanges()
+                            || itemList.hasChanges()
+                            || workList.hasChanges()
+                            || cashPanel?.hasChanges()) {
                             DialogService.info("編集中の内容を保存するか、受注詳細を開き直してから操作してください。");
                             return;
                         }
@@ -158,25 +192,24 @@ const createOrderForm = (controller, options = {}) => {
                 }
             }
 
-            // 写真パネルを初期化する
-            const photoRoot = formEl.querySelector("[data-order-photo-panel]");
-            if (photoRoot) {
-                photos ??= new OrderPhotoPanel(photoRoot);
-                await photos.open(data?.orderId, data?.visitDate || data?.lastWorkDate || "");
-            }
             if (!canApply()) return;
 
             attachmentManager ??= new AttachmentManager(formEl?.querySelector("[data-attachment-manager]"));
             await attachmentManager.open(data?.orderId);
         },
         buildAdditionalPayload: () => {
-            // 完了済み伝票では商品・作業明細を送信しない
+            // 完了済み伝票では明細を送信しない
             if (isCompletedOrder(form.currentEntity)) return {};
 
             return {
-                ...(form.currentEntity?.ocrLogId ? { ocrLogId: form.currentEntity.ocrLogId } : {}),
+                ...(form.currentEntity?.ocrLogId
+                    ? { ocrLogId: form.currentEntity.ocrLogId } : {}),
                 items: itemList.getItems(),
-                works: workList.getItems()
+                works: workList.getItems(),
+                ...(recyclePanel?.hasChanges()
+                    ? { recycles: recyclePanel.getItems() } : {}),
+                ...(cashPanel?.ready
+                    ? { discounts: cashPanel.getItems() } : {})
             };
         },
         // 完了済み伝票では備考のみ保存する
@@ -193,16 +226,22 @@ const createOrderForm = (controller, options = {}) => {
         hasAdditionalChanges: () => {
             return (
                 itemList.hasChanges() ||
-                workList.hasChanges()
+                workList.hasChanges() ||
+                !!recyclePanel?.hasChanges() ||
+                !!cashPanel?.hasChanges()
             );
         },
+
         resetAdditional: () => {
             itemList.reset();
             workList.reset();
+            recyclePanel?.reset();
+            cashPanel?.reset();
         },
         onClose: () => {
             historyList?.close();
-            photos?.close();
+            cashPanel?.close();
+            recyclePanel?.close();
             form.finishOcrReview?.();
         },
         afterSave: async (id) => {
@@ -212,6 +251,11 @@ const createOrderForm = (controller, options = {}) => {
     });
     form.itemList = itemList;
     form.workList = workList;
+
+    // 商品・作業の変更時に集金金額を再計算する
+    itemList.onChanged = () => cashPanel?.renderAmounts();
+    workList.onChanged = () => cashPanel?.renderAmounts();
+
     return form;
 };
 

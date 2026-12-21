@@ -87,6 +87,7 @@ export const createOrderItemFormListColumns = () => [
     {
         field: "itemQuantity",
         label: "数量",
+        class: "text-right",
         render: (item) => `
             <span>${escapeHtml(item.itemQuantity)}</span>
         `
@@ -123,6 +124,7 @@ export const createOrderWorkFormListColumns = () => [
     {
         field: "orderWorkQuantity",
         label: "数量",
+        class: "text-right",
         render: (item) => `
             <span>${escapeHtml(item.orderWorkQuantity)}</span>
         `

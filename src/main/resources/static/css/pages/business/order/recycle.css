@@ -1,0 +1,185 @@
+@charset "UTF-8";
+
+/* リサイクルタブ全体 */
+.order-recycle-panel {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    gap: .8rem;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* リサイクル登録欄 */
+.order-recycle-editor {
+    display: grid;
+    grid-template-rows: repeat(3, auto);
+    align-content: start;
+    gap: .5rem;
+}
+
+.order-recycle-editor[hidden] {
+    display: none;
+}
+
+.order-recycle-number-row {
+    display: grid;
+    grid-template-columns: 18rem 3rem;
+    align-items: end;
+    gap: .5rem;
+}
+
+.order-recycle-number-row .img-btn {
+    display: grid;
+    place-items: center;
+    align-self: end;
+    width: 3rem;
+    height: 2.5rem;
+    padding: .5rem;
+}
+
+.order-recycle-number-row .img-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.order-recycle-code-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+}
+
+.order-recycle-code-row > div {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    align-items: end;
+    gap: .3rem;
+}
+
+/* 入力欄がグリッドの列幅を超えないようにする */
+.order-recycle-editor .form-parts {
+    min-width: 0;
+    width: 100%;
+}
+
+.order-recycle-editor .form-parts :is(input, select) {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.order-recycle-price-row {
+    display: grid;
+    grid-template-columns: 8rem 10rem 6rem;
+    align-items: end;
+    gap: .5rem;
+}
+
+.order-recycle-status {
+    margin: 0;
+    color: var(--br);
+}
+
+.order-recycle-status:empty {
+    display: none;
+}
+
+.order-recycle-table-area {
+    grid-row: 3;
+    align-self: stretch;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+
+.order-recycle-table {
+    display: table;
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.order-recycle-table thead {
+    display: table-header-group;
+}
+
+.order-recycle-table tbody {
+    display: table-row-group;
+}
+
+.order-recycle-table tr {
+    display: table-row;
+}
+
+.order-recycle-table :is(th, td) {
+    display: table-cell;
+    padding: 1rem .6rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+}
+
+.order-recycle-table :is(input, select) {
+    width: 100%;
+}
+
+@media screen and (max-width: 560px) {
+    .order-recycle-code-row {
+        grid-template-columns: 1fr;
+    }
+
+    .order-recycle-price-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .order-recycle-table {
+        min-width: 45rem;
+    }
+}
+
+/* 管理票番号 */
+.order-recycle-table :is(th, td):nth-child(1) {
+    width: 9rem;
+    white-space: nowrap;
+}
+
+/* 料金 */
+.order-recycle-table :is(th, td):nth-child(3) {
+    width: 5rem;
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* 支払区分・使用日 */
+.order-recycle-table :is(th, td):is(:nth-child(4), :nth-child(5)) {
+    width: 6rem;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* 削除ボタン */
+.order-recycle-table :is(th, td):nth-child(6) {
+    width: 3rem;
+    text-align: center;
+    padding: 0;
+}
+
+/* メーカー名 */
+.order-recycle-maker-label {
+    display: block;
+    font-size: .85rem;
+    color: #666;
+}
+
+/* 支払区分変更ボタン */
+.order-recycle-payment-btn {
+    background: transparent;
+    border: none;
+    font: inherit;
+    color: inherit;
+    padding: .3rem 0;
+    text-decoration: underline;
+    text-underline-offset: .2rem;
+    cursor: pointer;
+}

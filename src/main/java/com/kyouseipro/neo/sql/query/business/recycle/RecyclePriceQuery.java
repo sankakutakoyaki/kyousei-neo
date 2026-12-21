@@ -13,7 +13,7 @@ public class RecyclePriceQuery {
             """
             SELECT r.*,
                 i.recycle_item_id, i.name as item_name,
-                p.recycle_price_id, p.price, p.tax_price
+                p.recycle_price_id, p.price, p.tax_included_price
             FROM recycle_makers r
             LEFT OUTER JOIN recycle_items i ON i.state = ?
             LEFT OUTER JOIN recycle_prices p ON p.recycle_maker_id = r.recycle_maker_id AND p.recycle_item_id = i.recycle_item_id AND p.state = ?
@@ -42,6 +42,8 @@ public class RecyclePriceQuery {
                 p.recycle_price_id,
                 p.recycle_item_id,
                 p.price,
+                p.tax_included_price,
+                p.version AS price_version,
                 r.recycle_maker_id,
                 r.name
             FROM recycle_makers r

@@ -114,6 +114,8 @@ export const recyclePricePage = async () => {
         state: APP.cache.common.state.INITIAL
     });
 
+    let original = null;
+
     return createMasterPage({
         key: "recyclePrice",
         tableId: "table-03",
@@ -131,19 +133,58 @@ export const recyclePricePage = async () => {
             filters: {code: filterFactory.equals("code")},
             pageSize: 50
         },
-        beforeSave: payload => {
+        onOpen: data => {
+            original = structuredClone(data);
+        },
+
+        beforeSave: (payload, form) => {
+            if (!original?.priceDetail) {
+                throw new Error("料金詳細を取得できていません。開き直してください。");
+            }
+
             payload.details = [];
-            for(let i = 1; i <= 8; i++){
-                const recyclePriceId = payload[`recycle-price-id-${i}`];
-                const price = Number(String(payload[`price${i}`] ?? 0).replace(/,/g, ""));
-                // 新規で0円なら送らない
-                if(!recyclePriceId && price <= 0) continue;
+
+            // 変更された品目だけを送信する
+            for (const item of items) {
+                const i = item.recycleItemId;
+
+                const price = readRecycleAmount(form, `price${i}`);
+                const taxIncludedPrice = readRecycleAmount(form, `tax-included-price${i}`);
+
+                const oldPrice = original[`price${i}`] ?? null;
+                const oldTaxPrice = original[`taxIncludedPrice${i}`] ?? null;
+
+                if (price === oldPrice && taxIncludedPrice === oldTaxPrice) {
+                    continue;
+                }
+
+                // 税込金額だけの登録は不可
+                if (price == null && taxIncludedPrice != null) {
+                    throw {
+                        message: "税別金額を入力してください。",
+                        fields: [`price${i}`]
+                    };
+                }
+
+                if (taxIncludedPrice != null && taxIncludedPrice < price) {
+                    throw {
+                        message: "税込金額は税別金額以上で入力してください。",
+                        fields: [`tax-included-price${i}`]
+                    };
+                }
+
                 payload.details.push({
-                    recyclePriceId,
-                    recycleMakerId: payload.recycleMakerId,
+                    recyclePriceId: original[`recyclePriceId${i}`] ?? null,
+                    recycleMakerId: original.recycleMakerId,
                     recycleItemId: i,
-                    price
+                    version: original[`priceVersion${i}`] ?? null,
+                    price,
+                    taxIncludedPrice
                 });
+            }
+
+            if (payload.details.length === 0) {
+                throw new Error("変更がありません。");
             }
         }
     });
@@ -158,4 +199,27 @@ async function refreshMakerChildren(){
         const controller = getController(key);
         await controller?.refresh();
     }
+}
+
+// 金額取得（空欄はNULLとして扱う）
+function readRecycleAmount(form, name) {
+    const el = form.querySelector(`[name="${name}"]`);
+
+    if (!el) {
+        throw new Error(`料金入力欄が見つかりません：${name}`);
+    }
+
+    const value = el.value.replace(/,/g, "").trim();
+    if (value === "") return null;
+
+    const amount = Number(value);
+
+    if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 2147483647) {
+        throw {
+            message: "金額は正の整数で入力してください。",
+            fields: [name]
+        };
+    }
+
+    return amount;
 }

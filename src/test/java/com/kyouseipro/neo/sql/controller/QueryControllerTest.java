@@ -20,6 +20,7 @@ import com.kyouseipro.neo.common.enums.system.QueryId;
 import com.kyouseipro.neo.common.enums.system.QueryKind;
 import com.kyouseipro.neo.common.exception.BusinessException;
 import com.kyouseipro.neo.domain.business.order.query.OrderQueryBuilderProvider;
+import com.kyouseipro.neo.domain.business.recycle.application.RecycleService;
 import com.kyouseipro.neo.domain.corporation.api.company.query.CompanySqlProvider;
 import com.kyouseipro.neo.interfaces.sql.QueryHandler;
 import com.kyouseipro.neo.security.OfficeAccessService;
@@ -60,7 +61,8 @@ class QueryControllerTest {
             columnValidator,
             mock(OfficeAccessService.class),
             allowedAuthorization(),
-            orderAccessService
+            orderAccessService,
+            mock(RecycleService.class)
         );
     }
 
@@ -229,7 +231,8 @@ class QueryControllerTest {
             mock(SqlColumnValidator.class),
             mock(OfficeAccessService.class),
             allowedAuthorization(),
-            orderAccessService
+            orderAccessService,
+            mock(RecycleService.class)
         );
 
         SelectRequest req = new SelectRequest();
@@ -259,7 +262,7 @@ class QueryControllerTest {
         var historyController = new QueryController(new SqlProvider(List.of(provider)),
             new QueryParamBinder(), repository, baseRepository, null,
             new QueryBuilderProvider(List.of()), new QueryHandlerProvider(List.of()),
-            mock(SqlColumnValidator.class), mock(OfficeAccessService.class), authorization, access);
+            mock(SqlColumnValidator.class), mock(OfficeAccessService.class), authorization, access,mock(RecycleService.class));
         var req = new SelectRequest();
         req.setQueryId("orderHistoryList");
         var params = new java.util.HashMap<String, Object>();
@@ -302,7 +305,8 @@ class QueryControllerTest {
             mock(SqlColumnValidator.class),
             mock(OfficeAccessService.class),
             allowedAuthorization(),
-            orderAccessService
+            orderAccessService,
+            mock(RecycleService.class)
         );
 
         SelectRequest req = new SelectRequest();
@@ -342,7 +346,8 @@ class QueryControllerTest {
             mock(SqlColumnValidator.class),
             mock(OfficeAccessService.class),
             allowedAuthorization(),
-            orderAccessService
+            orderAccessService,
+            mock(RecycleService.class)
         );
 
         SelectRequest req = new SelectRequest();
@@ -382,7 +387,8 @@ class QueryControllerTest {
             mock(SqlColumnValidator.class),
             mock(OfficeAccessService.class),
             allowedAuthorization(),
-            orderAccessService
+            orderAccessService,
+            mock(RecycleService.class)
         );
 
         SelectRequest req = new SelectRequest();
@@ -416,7 +422,8 @@ class QueryControllerTest {
             mock(SqlColumnValidator.class),
             mock(OfficeAccessService.class),
             allowedAuthorization(),
-            orderAccessService
+            orderAccessService,
+            mock(RecycleService.class)
         );
 
         SelectRequest req = new SelectRequest();
@@ -486,7 +493,8 @@ class QueryControllerTest {
             mock(SqlColumnValidator.class),
             mock(OfficeAccessService.class),
             authorizationService,
-            orderAccessService
+            orderAccessService,
+            mock(RecycleService.class)
         );
 
         SelectRequest req = new SelectRequest();

@@ -6,11 +6,11 @@
                 <li class="tab-menu-item is-active" data-action="tab" data-group="order-add-tabs" data-tab="tab-11">基本</li>
                 <li class="tab-menu-item" data-action="tab" data-group="order-add-tabs" data-tab="tab-12">商品</li>
                 <li class="tab-menu-item" data-action="tab" data-group="order-add-tabs" data-tab="tab-13">作業</li>
+                <li class="tab-menu-item" data-action="tab" data-group="order-add-tabs" data-tab="order-recycle-tab">リサイクル</li>
+                <li class="tab-menu-item" data-action="tab" data-group="order-add-tabs" data-tab="order-cash-tab">集金</li>
                 <li class="tab-menu-item" data-action="tab" data-group="order-add-tabs" data-tab="tab-14">添付</li>
-                <li class="tab-menu-item" data-action="tab" data-group="order-add-tabs" data-tab="order-edit-photos">写真</li>
                 <li class="tab-menu-item" data-action="tab" data-group="order-add-tabs" data-tab="tab-15" data-order-history-tab role="button" tabindex="0" aria-controls="tab-15">履歴</li>
             </ul>
-            <div class="tab-panel" id="order-edit-photos" data-tab-content="order-add-tabs"><th:block th:replace="~{fragments/components/orderPhotos :: panel(true)}"></th:block></div>
             <div class="tab-panel is-show" id="tab-11" data-tab-content="order-add-tabs">
                 <div class="scroll-area">
                     <div class="form-row order-dispatch-row">
@@ -288,6 +288,7 @@
                     <section th:replace="~{fragments/table/body :: normalFragment('table-header-11', 'table-11')}"></section>
                 </div>
             </div>
+            
             <div class="tab-panel" id="tab-13" data-tab-content="order-add-tabs">
                 <!-- 作業コード -->
                 <!-- 作業名 -->
@@ -349,6 +350,71 @@
                     <section th:replace="~{fragments/table/body :: normalFragment('table-header-12', 'table-12')}"></section>
                 </div>
             </div>
+
+            <div class="tab-panel" id="order-recycle-tab" data-tab-content="order-add-tabs">
+                <th:block th:replace="~{fragments/components/orderRecycle :: panel()}"></th:block>
+            </div>
+
+            <div class="tab-panel" id="order-cash-tab"
+                data-tab-content="order-add-tabs" data-order-cash-panel>
+
+                <!-- 集金内訳 -->
+                <dl class="order-cash-summary">
+                    <dt>商品集金額</dt>
+                    <dd data-cash-total="items">0 円</dd>
+
+                    <dt>作業集金額</dt>
+                    <dd data-cash-total="works">0 円</dd>
+                    
+                    <div>リサイクル集金額</div>
+                    <div data-cash-total="recycles">0 円</div>
+
+                    <dt>値引き合計</dt>
+                    <dd data-cash-total="discounts">0 円</dd>
+
+                    <dt class="order-cash-total">集金予定額</dt>
+                    <dd class="order-cash-total"
+                        data-cash-total="expected" aria-live="polite">0 円</dd>
+                </dl>
+                <!-- 値引き登録欄 -->
+                <div class="form-row order-cash-editor" data-cash-editor>
+                    <div class="form-parts">
+                        <label for="cashDiscountName11">値引き内容</label>
+                        <input type="text"
+                            id="cashDiscountName11"
+                            class="normal-input"
+                            maxlength="255"
+                            data-discount-name>
+                    </div>
+                    <div class="form-parts">
+                        <label for="cashDiscountAmount11">値引き金額</label>
+                        <input type="number"
+                            id="cashDiscountAmount11"
+                            class="normal-input"
+                            min="1" max="2147483647" step="1"
+                            inputmode="numeric"
+                            data-discount-amount>
+                    </div>
+                    <div class="form-parts">
+                        <label></label>
+                        <button type="button" class="normal-btn ok" data-cash-add>登録</button>
+                    </div>
+                </div>
+                <!-- 値引き明細 -->
+                <div class="scroll-area">
+                    <table class="order-cash-discounts-table">
+                        <thead>
+                            <tr>
+                                <th>値引き内容</th>
+                                <th class="text-right">金額</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody data-cash-discounts></tbody>
+                    </table>
+                </div>
+            </div>
+
             <div class="tab-panel" id="tab-15" data-tab-content="order-add-tabs">
                 <section class="order-history" data-order-history aria-label="受注の登録・保存履歴">
                     <div class="order-history-toolbar">

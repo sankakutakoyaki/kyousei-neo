@@ -11,7 +11,9 @@ import com.kyouseipro.neo.sql.repository.*;
 import com.kyouseipro.neo.sql.model.*;
 import com.kyouseipro.neo.sql.provider.Tables;
 import com.kyouseipro.neo.domain.business.order.ocr.repository.OrderOcrLogRepository;
+import com.kyouseipro.neo.domain.business.order.payment.OrderCashDiscountService;
 import com.kyouseipro.neo.domain.business.order.price.OrderWorkPriceService;
+import com.kyouseipro.neo.domain.business.order.recycle.OrderRecycleService;
 import com.kyouseipro.neo.common.enums.system.*;
 
 class OrderOcrSaveTest {
@@ -28,7 +30,9 @@ class OrderOcrSaveTest {
             mock(SqlRepository.class),
             logs,
             mock(com.kyouseipro.neo.domain.business.order.ocr.OrderOcrAttachmentService.class),
-            mock(OrderWorkPriceService.class)
+            mock(OrderWorkPriceService.class),
+            mock(OrderCashDiscountService.class),
+            mock(OrderRecycleService.class)
         );        
         var req = new SelectRequest();
         req.setParams(new LinkedHashMap<>(Map.of("ocrLogId", 7, "primeConstractorId", 1085, "title", "修正後")));
@@ -53,7 +57,9 @@ class OrderOcrSaveTest {
             mock(SqlRepository.class),
             logs,
             mock(com.kyouseipro.neo.domain.business.order.ocr.OrderOcrAttachmentService.class),
-            mock(OrderWorkPriceService.class)
+            mock(OrderWorkPriceService.class),
+            mock(OrderCashDiscountService.class),
+            mock(OrderRecycleService.class)
         );
         var req = new SelectRequest();
         req.setParams(new LinkedHashMap<>(Map.of("ocrLogId", 7, "primeConstractorId", 1085)));
@@ -71,7 +77,9 @@ class OrderOcrSaveTest {
             mock(SqlRepository.class),
             logs,
             mock(com.kyouseipro.neo.domain.business.order.ocr.OrderOcrAttachmentService.class),
-            mock(OrderWorkPriceService.class)
+            mock(OrderWorkPriceService.class),
+            mock(OrderCashDiscountService.class),
+            mock(OrderRecycleService.class)
         );
         var req = new SelectRequest();
         req.setParams(new LinkedHashMap<>(Map.of("ocrLogId", 7, "primeConstractorId", 1085,

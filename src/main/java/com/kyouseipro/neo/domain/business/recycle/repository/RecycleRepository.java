@@ -126,8 +126,13 @@ public class RecycleRepository {
         String recycleNumber = String.valueOf(req.get("recycleNumber"));
         Map<String,Object> recycle = findRecycleByNumber(recycleNumber);
 
-        if(recycle == null){
+        if (recycle == null) {
             return insertLoss(meta, req, editor);
+        }
+        if (recycle.get("orderId") != null) {
+            throw new BusinessException(
+                "受注に紐付くリサイクル券です。受注側で確認してください。"
+            );
         }
         return updateLoss(meta, req, editor);
     }
@@ -137,6 +142,7 @@ public class RecycleRepository {
             SELECT
                 recycle_id,
                 recycle_number,
+                order_id,
                 use_date,
                 delivery_date,
                 shipping_date,
@@ -178,5 +184,82 @@ public class RecycleRepository {
             result.getParams(),
             "ロス登録に失敗しました"
         );
+    }
+
+    // 保存対象の料金をロックして取得する
+    public Map<String, Object> findPriceForUpdate(int makerId, int itemId) {
+        var rows = sqlRepository.selectMap(
+            """
+            SELECT recycle_price_id, version
+            FROM dbo.recycle_prices WITH (UPDLOCK, HOLDLOCK)
+            WHERE recycle_maker_id = ?
+            AND recycle_item_id = ?
+            AND state = ?
+            """,
+            List.of(makerId, itemId, State.INITIAL.getCode())
+        );
+
+        if (rows.size() > 1) {
+            throw new BusinessException("料金マスターが重複しています。");
+        }
+
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    // メーカー・品目からリサイクル料金を取得
+    public Map<String, Object> findPrice(int makerId, int itemId) {
+        List<Map<String, Object>> rows = sqlRepository.selectMap(
+            """
+            SELECT
+                p.recycle_price_id,
+                p.price,
+                p.tax_included_price
+            FROM dbo.recycle_prices p
+            INNER JOIN dbo.recycle_makers m
+                ON m.recycle_maker_id = p.recycle_maker_id
+                AND m.state = 0
+            INNER JOIN dbo.recycle_items i
+                ON i.recycle_item_id = p.recycle_item_id
+                AND i.state = 0
+            WHERE p.recycle_maker_id = ?
+            AND p.recycle_item_id = ?
+            AND p.state = 0
+            """,
+            List.of(makerId, itemId)
+        );
+
+        if (rows.isEmpty()) {
+            throw new BusinessException("リサイクル料金が登録されていません。");
+        }
+
+        if (rows.size() > 1) {
+            throw new BusinessException("リサイクル料金が重複しています。");
+        }
+
+        if (rows.get(0).get("taxIncludedPrice") == null) {
+            throw new BusinessException("税込料金が登録されていません。");
+        }
+
+        return rows.get(0);
+    }
+
+    // 受注に紐付くリサイクル券は通常の管理画面から変更させない
+    public void requireStandaloneForUpdate(long recycleId) {
+        var rows = sqlRepository.selectMap("""
+            SELECT recycle_id, order_id
+            FROM dbo.recycles WITH (UPDLOCK, HOLDLOCK)
+            WHERE recycle_id = ?
+                AND state = ?
+            """, List.of(recycleId, State.INITIAL.getCode()));
+
+        if (rows.isEmpty()) {
+            throw new BusinessException("リサイクル券が見つかりません。");
+        }
+
+        if (rows.get(0).get("orderId") != null) {
+            throw new BusinessException(
+                "受注に紐付くリサイクル券です。受注画面から変更してください。"
+            );
+        }
     }
 }

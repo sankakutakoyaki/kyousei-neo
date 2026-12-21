@@ -58,6 +58,7 @@ export function createOrderItemFormListController() {
 
             this.table.setData(this.items);
             this.table.reload();
+            this.onChanged?.();
         },
 
         remove(id) {
@@ -69,6 +70,7 @@ export function createOrderItemFormListController() {
 
             this.table.setData(this.items);
             this.table.reload();
+            this.onChanged?.();
 
             this.formController?.setSubmitEnabled(
                 this.formController.canSubmit()
@@ -97,6 +99,7 @@ export function createOrderItemFormListController() {
 
             this.table.setData(this.items);
             this.table.reload();
+            this.onChanged?.();
         },
 
         initEvents() {

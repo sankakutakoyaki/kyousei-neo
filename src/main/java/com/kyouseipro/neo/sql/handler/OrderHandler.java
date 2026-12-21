@@ -13,7 +13,9 @@ import com.kyouseipro.neo.common.enums.code.DispatchCategory;
 import com.kyouseipro.neo.common.enums.code.State;
 import com.kyouseipro.neo.common.enums.system.QueryKind;
 import com.kyouseipro.neo.common.exception.BusinessException;
+import com.kyouseipro.neo.domain.business.order.payment.OrderCashDiscountService;
 import com.kyouseipro.neo.domain.business.order.price.OrderWorkPriceService;
+import com.kyouseipro.neo.domain.business.order.recycle.OrderRecycleService;
 import com.kyouseipro.neo.interfaces.sql.QueryHandler;
 import com.kyouseipro.neo.sql.model.QueryDefinition;
 import com.kyouseipro.neo.sql.model.SelectRequest;
@@ -34,6 +36,8 @@ public class OrderHandler implements QueryHandler {
     private final com.kyouseipro.neo.domain.business.order.ocr.repository.OrderOcrLogRepository orderOcrLogRepository;
     private final com.kyouseipro.neo.domain.business.order.ocr.OrderOcrAttachmentService orderOcrAttachmentService;
     private final OrderWorkPriceService orderWorkPriceService;
+    private final OrderCashDiscountService orderCashDiscountService;
+    private final OrderRecycleService orderRecycleService;
 
     @Override
     public boolean supports(QueryKind kind) {
@@ -131,7 +135,13 @@ public class OrderHandler implements QueryHandler {
         // 明細はordersには入れない
         orderParams.remove("items");
         orderParams.remove("works");
+        orderParams.remove("recycles");
         orderParams.remove("ocrLogId");
+
+        // 値引き明細・入力欄はordersには入れない
+        orderParams.remove("discounts");
+        orderParams.remove("discountName");
+        orderParams.remove("discountAmount");
 
         // 商品入力欄はordersには入れない
         for (String field : ORDER_ITEM_INPUT_FIELDS) {
@@ -283,9 +293,22 @@ public class OrderHandler implements QueryHandler {
             baseRepository.deleteByIds(Tables.ORDER_WORK_BY_IDS, deleteWorkIds, editor);
         }
 
-        // 保存後の全明細を基に支払区分を確認する
+        // 保存後の全明細を基に支払区分・値引きを確認する
         if ("orders".equals(def.getTableMeta().tableName())) {
+            // リサイクル明細の保存・荷主と支店の同期
+            if (params.get("recycles") != null
+                    || (!isNewOrder && (
+                        orderParams.containsKey("primeConstractorId")
+                        || orderParams.containsKey("primeConstractorOfficeId")
+                    ))) {
+                orderRecycleService.saveAfterOrderUpdate(
+                    orderId, params.get("recycles"), editor
+                );
+            }
             validateCustomerPaymentType(orderId);
+            orderCashDiscountService.saveAfterOrderUpdate(
+                orderId, params.get("discounts"), editor
+            );
         }
 
         // 結果
