@@ -16,6 +16,7 @@ import { createDispatchVehicle } from "./dispatchVehicle.js";
 import { createCrewMemberForm } from "./dispatchCrewMemberForm.js";
 import { createPageSession } from "../../../core/page/PageSession.js";
 import { getDispatchConditions as readConditions, hasDispatchConditions } from "./dispatchConditions.js";
+import { isDispatchEditable, isCrewMembersEditable } from "./dispatchPermission.js";
 
 export async function init() {
     const session = createPageSession(document.getElementById("dispatch-page"));
@@ -88,11 +89,21 @@ function createDispatchPage(session) {
                     await loadDispatchBoard();
                 },
                 "edit-crew-members": async (controller, button) => {
-                    if (button._crew) await crewMemberForm?.open(button._crew);
+                    const crew = button._crew;
+                    if (!crew || !session.isActive()) return;
+                    if (!isCrewMembersEditable(crew)) {
+                        DialogService.error("作業報告済みの伝票などがあるため、乗務員を変更できません。");
+                        return;
+                    }
+                    await crewMemberForm?.open(crew);
                 },
                 "unassign-order": async (controller, button) => {
                     const assignment = button._assignment;
                     if (!assignment || !session.isActive()) return;
+                    if (!isDispatchEditable(assignment)) {
+                        DialogService.error("現在の受注状態では配車を解除できません。");
+                        return;
+                    }
                     try {
                         await DispatchAssignmentRepository.remove({
                             dispatchAssignmentId: assignment.dispatchAssignmentId,
@@ -275,17 +286,23 @@ function createDispatchPage(session) {
 
     async function resetAssignments() {
         const conditions = getDispatchConditions();
-        if(!hasDispatchConditions(conditions)){
-            return;
-        }
-        const confirmed = await DialogService.confirm("この日の配車をすべて解除します。よろしいですか？");
-        if(!confirmed || !session.isActive()){
-            return;
-        }
+        if (!hasDispatchConditions(conditions)) return;
+        const confirmed = await DialogService.confirm(
+            "解除可能な配車をすべて解除します。\n精算待ち・完了済みなどの伝票は解除されません。\nよろしいですか？"
+        );
+        if (!confirmed || !session.isActive()) return;
         try {
-            await DispatchAssignmentRepository.reset(conditions);
+            const result = await DispatchAssignmentRepository.reset(conditions);
             await loadDispatchBoard();
-        } catch(error) {
+            if (!session.isActive()) return;
+            const count = result.data?.count;
+            const skipped = result.data?.skipped;
+            if (count != null && skipped != null) {
+                DialogService.info(`配車解除：${count}件\n解除対象外：${skipped}件`);
+            } else {
+                DialogService.info("配車解除処理が完了しました。");
+            }
+        } catch (error) {
             DialogService.error(error.message ?? "配車解除に失敗しました。");
         }
     }

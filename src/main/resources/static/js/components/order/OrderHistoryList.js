@@ -10,7 +10,8 @@ const eventLabels = {
     DISPATCH_CREATED: "配車を登録", DISPATCH_MOVED: "配車を移動",
     DISPATCH_REMOVED: "配車を解除", DISPATCH_RESET: "配車を一括解除",
     DISPATCH_REORDERED: "訪問順を保存", WORK_COMPLETED: "作業完了を報告",
-    DELIVERY_FAILED: "搬入不可を報告", POSTPONED: "日延を報告", WORK_RESULT_CORRECTED: "作業結果を訂正"
+    DELIVERY_FAILED: "搬入不可を報告", POSTPONED: "日延を報告", WORK_RESULT_CORRECTED: "作業結果を訂正",
+    ORDER_OUTCOME_REOPENED: "作業結果を取消"
 };
 
 export class OrderHistoryList {
@@ -111,7 +112,9 @@ export class OrderHistoryList {
         const editor = document.createElement("span");
         editor.textContent = `操作者：${row.editor || "不明"}`;
         item.append(title, time, editor);
-        const {changes, message} = orderHistoryChanges(row);
+        const {changes, message} = row.eventType === "ORDER_OUTCOME_REOPENED"
+            ? { changes: [], message: `取消理由：${row.afterOutcomeReason || "未記録"}` }
+            : orderHistoryChanges(row);
         if (message) {
             const note = document.createElement("p");
             note.textContent = message;

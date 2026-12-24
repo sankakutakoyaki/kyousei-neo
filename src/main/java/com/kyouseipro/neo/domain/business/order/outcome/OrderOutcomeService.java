@@ -10,6 +10,7 @@ import com.kyouseipro.neo.common.exception.BusinessException;
 import com.kyouseipro.neo.sql.repository.*;
 import com.kyouseipro.neo.sql.provider.Tables;
 import com.kyouseipro.neo.domain.business.order.history.OrderHistoryRepository;
+import com.kyouseipro.neo.domain.business.order.payment.OrderCashSnapshotService;
 import com.kyouseipro.neo.domain.business.order.price.OrderWorkPriceService;
 
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ public class OrderOutcomeService {
     private final BaseSqlRepository base;
     private final OrderHistoryRepository histories;
     private final OrderWorkPriceService orderWorkPriceService;
+    private final OrderCashSnapshotService cashSnapshots;
 
     @Transactional
     public void record(long id, Integer expectedVersion, String type, String reason, String cancelReason,
@@ -48,6 +50,9 @@ public class OrderOutcomeService {
         // 精算完了後の作業結果は通常の結果報告から変更させない
         if (OrderStatus.COMPLETED.name().equals(current.get("orderStatus")))
             throw new BusinessException("精算完了済みの受注です。");
+        // 精算待ちの訂正は専用の解除処理から行う
+        if (OrderStatus.AWAITING_SETTLEMENT.name().equals(current.get("orderStatus")))
+            throw new BusinessException("精算待ちです。結果を取り消してから再報告してください。");
         var result = EnumUtil.byName(WorkResultType.class, type);
         if (!OrderStatus.CANCELLED.name().equals(type) && (result == null || !result.isReportable()))
             throw new BusinessException("結果を選択してください。");
@@ -89,6 +94,12 @@ public class OrderOutcomeService {
         data.put("outcomeReportedAt",
                 sql.selectMap("SELECT SYSDATETIME() AS reported_at", List.of()).get(0).get("reportedAt"));
         base.update(Tables.ORDER_BY_IDS, data, editor);
+
+        // 作業完了報告時の集金予定額を確定する
+        if (nextStatus == OrderStatus.AWAITING_SETTLEMENT) {
+            cashSnapshots.save(id, requestId);
+        }
+
         histories.recordSaved(id, false, editor);
     }
 

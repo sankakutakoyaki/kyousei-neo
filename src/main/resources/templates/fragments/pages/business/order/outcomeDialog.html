@@ -1,10 +1,10 @@
 <th:block th:fragment="dialog">
     <dialog class="order-outcome-dialog" data-order-outcome-dialog aria-labelledby="order-outcome-title">
         <form method="dialog">
-            <header><strong id="order-outcome-title">受注の結果報告</strong></header>
+            <header><strong id="order-outcome-title" data-outcome-title>受注の結果報告</strong></header>
             <p data-outcome-summary></p>
-            <p>結果は同じ伝票・作業日の全班に反映します。搬入不可・日延は訪問日未定・要対応になります。</p>
-            <label>処理<select class="normal-input" data-outcome-type required>
+            <p data-outcome-description>結果は同じ伝票・作業日の全班に反映します。搬入不可・日延は訪問日未定・要対応になります。</p>
+            <label data-outcome-type-field>処理<select class="normal-input" data-outcome-type required>
                     <option th:each="type : ${T(com.kyouseipro.neo.common.enums.code.WorkResultType).values()}"
                         th:if="${type.reportable}" th:value="${type.name()}" th:text="${type.label}"></option>
                     <option th:value="${T(com.kyouseipro.neo.common.enums.code.OrderStatus).CANCELLED.name()}"

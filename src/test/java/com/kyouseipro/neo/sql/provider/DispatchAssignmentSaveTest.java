@@ -23,12 +23,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 class DispatchAssignmentSaveTest {
-    private SelectRequest move() {
-        var request = new SelectRequest();
-        request.setQueryId("dispatchAssignmentSave");
-        request.setParams(Map.of("dispatchAssignmentId", 12, "version", 3, "dailyCrewId", 8, "visitOrder", 4));
-        return request;
-    }
 
     private QueryController controller(BaseSqlRepository base) {
         SqlColumnValidator columnValidator = mock(SqlColumnValidator.class);
@@ -39,31 +33,6 @@ class DispatchAssignmentSaveTest {
         return new QueryController(new SqlProvider(List.of(new DispatchAssignmentSqlProvider())),
                 null, null, base, null, new QueryBuilderProvider(List.of()), new QueryHandlerProvider(List.of()),
                 columnValidator, mock(OfficeAccessService.class), authorizationService, mock(OrderAccessService.class), mock(RecycleService.class));
-    }
-
-    @Test
-    void moveUsesOneVersionedUpdateAndKeepsTheAssignmentIdentity() {
-        var base = mock(BaseSqlRepository.class);
-        when(base.update(any(), anyMap(), eq("test@example.com"))).thenReturn(1);
-        assertEquals(Map.of("data", 12, "count", 1), controller(base).request(move()));
-        verify(base).update(eq(Tables.DISPATCH_ASSIGNMENT_BY_IDS),
-                argThat(row -> row.get("dispatchAssignmentId").equals(12)
-                        && row.get("version").equals(3)
-                        && row.get("dailyCrewId").equals(8)
-                        && row.get("visitOrder").equals(4)
-                        && !row.containsKey("orderId")
-                        && !row.containsKey("remarks")),
-                eq("test@example.com"));
-        verifyNoMoreInteractions(base);
-    }
-
-    @Test
-    void staleVersionFailureDoesNotFallBackToInsertOrDelete() {
-        var base = mock(BaseSqlRepository.class);
-        when(base.update(any(), anyMap(), anyString())).thenThrow(new IllegalStateException("stale version"));
-        assertThrows(IllegalStateException.class, () -> controller(base).request(move()));
-        verify(base).update(any(), anyMap(), eq("test@example.com"));
-        verifyNoMoreInteractions(base);
     }
 
     @Test
@@ -85,5 +54,24 @@ class DispatchAssignmentSaveTest {
     @AfterEach
     void clearAuthentication() {
         SecurityContextHolder.clearContext();
+    }
+
+    // 廃止済みの共通更新APIから配車情報を変更できないことを確認する
+    @Test
+    void legacyDispatchWriteQueriesAreRejected() {
+        var base = mock(BaseSqlRepository.class);
+
+        for (String queryId : List.of(
+            "dispatchAssignmentSave", "dispatchAssignmentDeleteByIds",
+            "dailyCrewSave", "dailyCrewDeleteByIds",
+            "dailyCrewMemberDeleteByIds")) {
+            var req = new SelectRequest();
+            req.setQueryId(queryId);
+            req.setParams(Map.of("ids", List.of(12)));
+
+            assertThrows(IllegalArgumentException.class, () -> controller(base).request(req));
+        }
+
+        verifyNoInteractions(base);
     }
 }

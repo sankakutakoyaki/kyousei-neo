@@ -3,13 +3,14 @@
 import { initCommon } from "../../../bootstrap/initPage.js";
 import { registerController } from "../../../application/controllerRegistry.js";
 import { getToday } from "../../../util/time.js";
-import { OrderPhotoPanel } from "../../../components/order/OrderPhotoPanel.js";
+import { AttachmentManager } from "../../../components/attachment/AttachmentManager.js";
 import { absenceLabel } from "../../../components/order/workResultSummary.js";
 import { workResultLabel, isReportableWorkResult } from "../../../components/order/orderEnums.js";
 import { initPageCache } from "../../../bootstrap/initPageCache.js";
 import { WorkResultDialog } from "../../../components/order/WorkResultDialog.js";
 import { DialogService } from "../../../core/ui/dialog/DialogService.js";
 import { FormController } from "../../../application/FormController.js";
+import { OrderCashCollectionPanel } from "../../../components/order/OrderCashCollectionPanel.js";
 
 export async function init() {
     await initCommon();
@@ -35,9 +36,21 @@ class MyOrderPageController {
             idKey: "orderId",
             controller: this,
             submitText: "保存",
-            cancelText: "閉じる"
+            cancelText: "閉じる",
+            onClose: () => {
+                this.attachments.close();
+                this.cash.close();
+                this.currentAssignment = null;
+            }
         });
-        this.photos = new OrderPhotoPanel(document.querySelector("#myorder-photos [data-order-photo-panel]"));
+        this.attachments = new AttachmentManager(
+            document.querySelector("#myorder-photos [data-attachment-manager]"),
+            { assigned: true }
+        );
+        this.cash = new OrderCashCollectionPanel(
+            document.querySelector("#myorder-cash [data-cash-panel]"),
+            document.getElementById("myorder-cash-dialog")
+        );
         this.assignments = [];
         this.resultDialog = new WorkResultDialog(document.getElementById("myorder-result-dialog"), async () => {
             DialogService.close("myorder-form");
@@ -109,19 +122,20 @@ class MyOrderPageController {
                 `/api/my-orders?date=${encodeURIComponent(date)}`,
                 { credentials: "same-origin" }
             );
-            if (!response.ok) {throw new Error(`HTTP ${response.status}`);}
+            if (!response.ok) { throw new Error(`HTTP ${response.status}`); }
             const orders = await response.json();
             // 日付変更中に古いリクエストが返ってきた場合は無視
-            if (requestId !== this.requestId || !this.root.isConnected) {return;}
+            if (requestId !== this.requestId || !this.root.isConnected) { return; }
             this.render(orders);
         } catch (error) {
-            if (requestId !== this.requestId || !this.root.isConnected) {return;}
+            if (requestId !== this.requestId || !this.root.isConnected) { return; }
             console.error("担当伝票取得エラー:", error);
             this.count.textContent = "取得失敗";
             this.list.replaceChildren();
             this.list.appendChild(this.message("担当伝票を取得できませんでした。"));
         }
     }
+
     render(orders) {
         this.list.replaceChildren();
         const pending = orders.filter(order => !isReportableWorkResult(order.resultType)).length;
@@ -144,6 +158,7 @@ class MyOrderPageController {
             this.list.appendChild(this.createCrewSection(crewId, crewOrders));
         }
     }
+
     createCrewSection(crewId, orders) {
         const section = document.createElement("section");
         section.className = "myorder-crew";
@@ -225,13 +240,21 @@ class MyOrderPageController {
         const assignment = this.assignments.find(row => Number(row.orderId) === Number(orderId)
             && Number(row.dispatchAssignmentId) === Number(assignmentId));
         if (!assignment) return;
+        // 読み込み中は前の伝票に対する操作を無効にする
         this.detailLoading = true;
+        this.currentAssignment = null;
+        this.attachments.close();
+        this.cash.close();
         this.updateDetailNav();
 
         try {
             const [detailResponse, linesResponse] = await Promise.all([
-                fetch(`/api/my-orders/${orderId}`, { credentials: "same-origin" }),
-                fetch(`/api/my-orders/${orderId}/lines`, { credentials: "same-origin" })
+                fetch(`/api/my-orders/${orderId}?assignmentId=${assignmentId}`, {
+                    credentials: "same-origin"
+                }),
+                fetch(`/api/my-orders/${orderId}/lines?assignmentId=${assignmentId}`, {
+                    credentials: "same-origin"
+                })
             ]);
             if (!detailResponse.ok || !linesResponse.ok) {
                 throw new Error("担当伝票の取得に失敗しました。");
@@ -246,14 +269,27 @@ class MyOrderPageController {
             } else {
                 this.detailForm.updateData(order);
             }
-            await this.photos.open(orderId,assignment.workDate || order.visitDate || this.dateInput.value);
+            await this.attachments.open(orderId, Number(assignmentId));
+            if (this.detailForm.isHidden() || !this.root.isConnected) return;
+
             this.currentAssignment = assignment;
             this.currentIndex = this.assignments.findIndex(row => Number(row.dispatchAssignmentId) === Number(assignmentId));
             const status = document.querySelector("[data-myorder-result-status]");
             if (status) status.textContent = `作業結果：${workResultLabel(assignment.resultType || "UNREPORTED")}`;
+            await this.cash.open(orderId, Number(assignmentId));
         } catch (error) {
             console.error(error);
-            alert(error.message || "担当伝票を取得できませんでした。");
+
+            this.currentAssignment = null;
+            this.currentIndex = -1;
+            this.attachments.close();
+            this.cash.close();
+
+            if (!this.detailForm.isHidden()) {
+                DialogService.close("myorder-form");
+            }
+
+            DialogService.error(error.message || "担当伝票を取得できませんでした。");
         } finally {
             this.detailLoading = false;
             this.updateDetailNav();
@@ -268,7 +304,7 @@ class MyOrderPageController {
                 try {
                     await this.resultDialog.open(assignment.orderId, assignment.dispatchAssignmentId, el.dataset.resultType,
                         () => this.root.isConnected && this.currentAssignment === assignment && !this.detailForm.isHidden());
-                } catch (error) {DialogService.error(error.message || "作業結果を取得できませんでした。");}
+                } catch (error) { DialogService.error(error.message || "作業結果を取得できませんでした。"); }
                 break;
             }
             case "previous-date":
@@ -347,7 +383,7 @@ class MyOrderPageController {
             container.appendChild(card);
         }
     }
-    
+
     updateDetailNav() {
         const form = document.getElementById("myorder-form");
         const position = form?.querySelector("#myorder-detail-position");

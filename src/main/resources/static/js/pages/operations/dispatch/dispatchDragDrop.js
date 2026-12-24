@@ -6,6 +6,7 @@
 
 import { DispatchAssignmentRepository } from "../../../repositories/operations/dispatch/DispatchAssignmentRepository.js";
 import { DialogService } from "../../../core/ui/dialog/DialogService.js";
+import { isDispatchEditable } from "./dispatchPermission.js";
 
 const busyAssignments = new Set();
 export function initCrewDrop(card, {session, onAssigned} = {}){
@@ -35,6 +36,11 @@ export function initCrewDrop(card, {session, onAssigned} = {}){
                 const source = JSON.parse(assignmentData);
                 // 同じ班なら何もしない
                 if(source.sourceDailyCrewId === dailyCrewId){return;}
+                // 精算待ち・完了済みなどの伝票は別班へ移動できない
+                if (!isDispatchEditable(source)) {
+                    DialogService.error("現在の受注状態では配車先を変更できません。");
+                    return;
+                }
                 // 移動先に同じ伝票がすでに配車されていないか確認
                 const assignedOrderIds = JSON.parse(card.dataset.assignedOrderIds || "[]");
                 if(assignedOrderIds.includes(source.orderId)){return;}

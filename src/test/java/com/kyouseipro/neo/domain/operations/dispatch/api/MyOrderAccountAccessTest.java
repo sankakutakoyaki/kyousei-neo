@@ -42,8 +42,17 @@ class MyOrderAccountAccessTest {
             assertTrue(page.getMyOrders().contains("myorder"));
             assertEquals(List.of(),api.find(auth,LocalDate.of(2026,11,1)));
             verify(sql).selectMap(contains("dcm.employee_id = ?"),argThat(p->p.get(2).equals(42L)));
-            assertThrows(ResponseStatusException.class,()->api.detail(auth,999L));
-            verify(sql).selectMap(contains("WHERE o.order_id = ?"),argThat(p->p.get(0).equals(999L) && p.get(p.size()-1).equals(42L)));
+            assertThrows(ResponseStatusException.class, () ->
+                api.detail(auth, 999L, 100L)
+            );
+
+            verify(sql).selectMap(
+                contains("AND da.dispatch_assignment_id = ?"),
+                argThat(p -> p.size() == 7
+                    && p.get(0).equals(999L)
+                    && p.get(5).equals(100L)
+                    && p.get(6).equals(42L))
+            );
         }
     }
     @Test void missingEmployeeAndAnonymousCannotUseTheApi(){
@@ -52,5 +61,31 @@ class MyOrderAccountAccessTest {
         verifyNoInteractions(context.getBean(SqlRepository.class));
         SecurityContextHolder.getContext().setAuthentication(new AnonymousAuthenticationToken("key","anonymous",List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS"))));
         assertThrows(AccessDeniedException.class,()->context.getBean(MyOrderPageController.class).getMyOrders());
+    }
+
+    // 担当外の伝票の商品・作業明細は取得できない
+    @Test
+    void unassignedOrderCannotReadLines() {
+        var sql = context.getBean(SqlRepository.class);
+        var office = context.getBean(OwnOfficeContextService.class);
+        var api = context.getBean(MyOrderController.class);
+
+        var auth = login("APPROLE_staff");
+        when(office.getEmployeeId(auth)).thenReturn(42L);
+
+        assertThrows(ResponseStatusException.class, () ->
+            api.lines(auth, 999L, 100L)
+        );
+
+        verify(sql).selectMap(
+            contains("AND da.dispatch_assignment_id = ?"),
+            argThat(p -> p.size() == 7
+                && p.get(0).equals(999L)
+                && p.get(5).equals(100L)
+                && p.get(6).equals(42L))
+        );
+
+        // 権限確認に失敗した場合は明細取得まで進まない
+        verifyNoMoreInteractions(sql);
     }
 }

@@ -26,6 +26,8 @@ public class DispatchAssignmentQuery {
                 o.full_address,
                 o.contact_information,
                 o.own_office_id,
+                o.order_status,
+                o.state AS order_state,
                 wr.result_type,
                 wr.reason AS result_reason,CONVERT(char(19),wr.update_date,120) AS result_reported_at
 
@@ -33,7 +35,7 @@ public class DispatchAssignmentQuery {
 
             LEFT OUTER JOIN orders o
                 ON o.order_id = da.order_id
-                AND o.state = ?
+                AND o.state IN (?, 2)
 
             LEFT JOIN daily_crews result_crew
                 ON result_crew.daily_crew_id = da.daily_crew_id AND result_crew.state = 0
@@ -41,8 +43,8 @@ public class DispatchAssignmentQuery {
                 ON wr.dispatch_assignment_id = da.dispatch_assignment_id
                 AND wr.work_date = result_crew.work_date AND wr.state = 0
 
-            WHERE o.order_status <> 'CANCELLED' AND da.state = ?
-              AND da.daily_crew_id = ?
+            WHERE da.state = ?
+                AND da.daily_crew_id = ?
 
             ORDER BY
                 da.visit_order,
@@ -80,6 +82,7 @@ public class DispatchAssignmentQuery {
             """
             SELECT
                 da.dispatch_assignment_id,
+                da.order_id,
                 da.version
 
             FROM dispatch_assignments da

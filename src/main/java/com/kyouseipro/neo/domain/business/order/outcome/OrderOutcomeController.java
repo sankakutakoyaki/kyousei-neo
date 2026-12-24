@@ -28,7 +28,7 @@ public class OrderOutcomeController {
     @GetMapping("/{id}")
     public Map<String,Object> detail(Authentication auth,@PathVariable long id) {
         var order=new LinkedHashMap<>(guard.require(auth,id,true));
-        var reports=sql.selectMap("SELECT TOP(1) wr.work_result_id FROM order_work_results wr JOIN dispatch_assignments da ON da.dispatch_assignment_id=wr.dispatch_assignment_id AND da.state=0 WHERE da.order_id=? AND wr.state=0 AND wr.work_date=COALESCE(?,?)",Arrays.asList(id,order.get("visitDate"),order.get("lastWorkDate")));
+        var reports=sql.selectMap("SELECT TOP(1) wr.work_result_id FROM order_work_results wr JOIN dispatch_assignments da ON da.dispatch_assignment_id=wr.dispatch_assignment_id AND da.state=0 WHERE da.order_id=? AND wr.state=0 AND wr.result_type <> 'UNREPORTED' AND wr.work_date=COALESCE(?,?)",Arrays.asList(id,order.get("visitDate"),order.get("lastWorkDate")));
         order.put("hasWorkResult",!reports.isEmpty());
         return order;
     }
@@ -46,11 +46,20 @@ public class OrderOutcomeController {
             reason=cancelReason.getLabel();
         var result=EnumUtil.byName(WorkResultType.class,req.type());
         var assignments=req.workDate()==null?List.<Map<String,Object>>of():sql.selectMap("""
-            SELECT TOP(1) da.dispatch_assignment_id,da.version AS assignment_version,wr.version AS result_version
-            FROM dbo.dispatch_assignments da
-            JOIN dbo.daily_crews dc ON dc.daily_crew_id=da.daily_crew_id AND dc.state=0
-            LEFT JOIN dbo.order_work_results wr ON wr.dispatch_assignment_id=da.dispatch_assignment_id AND wr.work_date=dc.work_date AND wr.state=0
-            WHERE da.order_id=? AND da.state=0 AND dc.work_date=? ORDER BY da.dispatch_assignment_id
+            SELECT 
+                TOP(1) da.dispatch_assignment_id,da.version AS assignment_version,wr.version AS result_version
+            FROM 
+                dbo.dispatch_assignments da
+            JOIN 
+                dbo.daily_crews dc ON dc.daily_crew_id=da.daily_crew_id AND dc.state=0
+            LEFT JOIN 
+                dbo.order_work_results wr ON wr.dispatch_assignment_id=da.dispatch_assignment_id AND wr.work_date=dc.work_date AND wr.state=0
+            WHERE 
+                da.order_id=? 
+                AND da.state=0 
+                AND dc.work_date=?
+            ORDER BY 
+                da.dispatch_assignment_id
             """,List.of(id,java.sql.Date.valueOf(req.workDate())));
         if(!"CANCELLED".equals(req.type()) && !assignments.isEmpty()) {
             var a=assignments.get(0);

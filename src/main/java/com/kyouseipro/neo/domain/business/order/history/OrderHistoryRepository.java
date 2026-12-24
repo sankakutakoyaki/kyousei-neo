@@ -55,4 +55,16 @@ public class OrderHistoryRepository {
             WHERE wr.work_result_id=?
             """, List.of(correction ? 1 : 0, editor, id), "作業結果の履歴を記録できませんでした。");
     }
+
+    // 精算待ちの解除履歴を記録する
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordOutcomeReopened(long orderId, String editor) {
+        repository.updateRequired("""
+            INSERT INTO dbo.order_histories
+                (order_id, order_version, event_type, editor)
+            SELECT order_id, version, 'ORDER_OUTCOME_REOPENED', ?
+            FROM dbo.orders
+            WHERE order_id = ?
+            """, List.of(editor, orderId), "結果取消履歴を記録できませんでした。");
+    }
 }

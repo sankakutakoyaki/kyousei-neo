@@ -355,6 +355,7 @@ public class DailyCrewHandler implements QueryHandler {
         Map<String, Object> params = req.getParams();
         String editor = (String) params.getOrDefault("editor", "system");
         int dailyCrewId = ((Number) params.get("dailyCrewId")).intValue();
+        requireCrewMembersEditable(dailyCrewId);
         int employeeId = ((Number) params.get("employeeId")).intValue();
         int role = ((Number) params.getOrDefault("role", 2)).intValue();
 
@@ -363,8 +364,7 @@ public class DailyCrewHandler implements QueryHandler {
         checkParams.put("dailyCrewId", dailyCrewId);
         checkParams.put("employeeId", employeeId);
         SelectRequest checkReq = new SelectRequest();
-        checkReq.setParams(
-                checkParams);
+        checkReq.setParams(checkParams);
 
         List<Map<String, Object>> exists = queryExecutor.select(DailyCrewMemberQuery.dailyCrewMemberExists(), checkReq);
 
@@ -415,6 +415,7 @@ public class DailyCrewHandler implements QueryHandler {
         Map<String, Object> params = req.getParams();
         String editor = (String) params.getOrDefault("editor", "system");
         long dailyCrewId = ((Number) params.get("dailyCrewId")).longValue();
+        requireCrewMembersEditable(dailyCrewId);
         List<Map<String, Object>> members = (List<Map<String, Object>>) params.getOrDefault("members", List.of());
 
         // 現在のDB状態を取得
@@ -674,5 +675,57 @@ public class DailyCrewHandler implements QueryHandler {
 
         baseRepository.update(Tables.DAILY_CREW_BY_IDS, update, editor);
         return Map.of("count", 1);
+    }
+
+    // 作業報告済みの伝票がある班は乗務員を変更させない
+    private void requireCrewMembersEditable(long dailyCrewId) {
+        SelectRequest crewReq = new SelectRequest();
+        crewReq.setParams(Map.of("dailyCrewId", dailyCrewId));
+
+        QueryDefinition crewQuery = QueryDefinition.select("""
+            SELECT daily_crew_id
+            FROM dbo.daily_crews WITH (UPDLOCK, HOLDLOCK)
+            WHERE daily_crew_id = ? AND state = 0
+            """, List.of("dailyCrewId"));
+
+        if (queryExecutor.select(crewQuery, crewReq).isEmpty()) {
+            throw new BusinessException("対象の配車班が見つかりません。");
+        }
+
+        // 対象班に所属する受注を取得する
+        QueryDefinition assignmentsQuery = QueryDefinition.select("""
+            SELECT DISTINCT order_id
+            FROM dbo.dispatch_assignments
+            WHERE daily_crew_id = ? AND state = 0
+            ORDER BY order_id
+            """, List.of("dailyCrewId"));
+
+        var assignments = queryExecutor.select(assignmentsQuery, crewReq);
+
+        // 受注状態をロックして確認する
+        QueryDefinition orderQuery = QueryDefinition.select("""
+            SELECT order_status, state
+            FROM dbo.orders WITH (UPDLOCK, HOLDLOCK)
+            WHERE order_id = ?
+            """, List.of("orderId"));
+
+        for (var assignment : assignments) {
+            SelectRequest orderReq = new SelectRequest();
+            orderReq.setParams(Map.of("orderId", assignment.get("orderId")));
+
+            var orders = queryExecutor.select(orderQuery, orderReq);
+            if (orders.isEmpty()) {
+                throw new BusinessException("受注が見つかりません。");
+            }
+
+            var order = orders.get(0);
+            if (((Number) order.get("state")).intValue() != State.INITIAL.getCode()
+                    || !Set.of("ACTIVE", "NEEDS_ACTION", "ABSENT")
+                        .contains(String.valueOf(order.get("orderStatus")))) {
+                throw new BusinessException(
+                    "作業報告済みまたは終了済みの伝票があるため、乗務員を変更できません。"
+                );
+            }
+        }
     }
 }

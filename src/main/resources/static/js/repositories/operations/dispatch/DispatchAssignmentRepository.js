@@ -10,12 +10,6 @@ export const DispatchAssignmentRepository = {
     async findByOrderId(orderId) {
         return await RequestClient.request({ queryId: "dispatchAssignmentListByOrderId", params: {orderId, state: APP.cache.common.state.INITIAL} });
     },
-    async save(params) {
-        return await RequestClient.request({ queryId: "dispatchAssignmentSave", params });
-    },
-    async deleteByIds(ids) {
-        return await RequestClient.request({ queryId: "dispatchAssignmentDeleteByIds", params: { ids }});
-    },
     async findNextVisitOrder(params) {
         return await RequestClient.request({ queryId: "dispatchAssignmentNextVisitOrder", params});
     },

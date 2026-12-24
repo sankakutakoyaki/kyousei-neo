@@ -32,7 +32,7 @@ public class OrderPhotoService {
     }
     @Transactional
     public List<Long> upload(Authentication auth,long orderId,String category,LocalDate day,List<MultipartFile> files,UUID requestId) {
-        guard.require(auth,orderId,false);
+        guard.require(auth, orderId, true);
         var photoCategory=EnumUtil.byName(PhotoCategory.class,category);
         if(photoCategory==null || day==null)throw new BusinessException("写真分類と対象訪問日を選択してください。");
         if(files==null || files.isEmpty() || files.size()>20)throw new BusinessException("写真は1回に20枚まで選択してください。");

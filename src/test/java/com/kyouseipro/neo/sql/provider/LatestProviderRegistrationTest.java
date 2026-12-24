@@ -42,7 +42,7 @@ class LatestProviderRegistrationTest {
             instance("com.kyouseipro.neo.domain.operations.vehicle.query.VehicleDispatchCategorySqlProvider"),
             instance("com.kyouseipro.neo.domain.operations.vehicle.query.VehicleSqlProvider"),
             instance("com.kyouseipro.neo.domain.personnel.employee.query.EmployeeSqlProvider")));
-        assertNotNull(provider.get(QueryId.DISPATCH_ASSIGNMENT_SAVE));
+        assertNotNull(provider.get(QueryId.DISPATCH_ASSIGNMENT_MOVE));
         assertNotNull(provider.get(QueryId.DAILY_CREW_MEMBER_SAVE));
         assertNotNull(provider.get(QueryId.WORK_MASTER_LIST));
     }

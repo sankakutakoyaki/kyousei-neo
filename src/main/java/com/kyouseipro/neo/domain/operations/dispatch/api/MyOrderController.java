@@ -107,14 +107,12 @@ public class MyOrderController {
     @GetMapping("/{orderId}")
     public Map<String, Object> detail(
             Authentication authentication,
-            @PathVariable Long orderId) {
-
+            @PathVariable Long orderId,
+            @RequestParam Long assignmentId) {
         Long employeeId = ownOfficeContextService.getEmployeeId(authentication);
-
         if (employeeId == null || employeeId <= 0) {
             throw new AccessDeniedException("従業員情報を確認できません。");
         }
-
         List<Map<String, Object>> rows = repository.selectMap("""
             SELECT
                 o.order_id,
@@ -128,6 +126,9 @@ public class MyOrderController {
                 o.remarks,
                 o.prime_constractor_id,
                 o.prime_constractor_office_id,
+                o.order_status,
+                o.version,
+                o.customer_payment_type,
                 o.own_office_id
             FROM orders o
             WHERE o.order_id = ?
@@ -143,6 +144,7 @@ public class MyOrderController {
                     AND dcm.state = ?
                 WHERE da.order_id = o.order_id
                     AND da.state = ?
+                    AND da.dispatch_assignment_id = ?
                     AND dcm.employee_id = ?
             )
             """,
@@ -152,6 +154,7 @@ public class MyOrderController {
                 State.INITIAL.getCode(),
                 State.INITIAL.getCode(),
                 State.INITIAL.getCode(),
+                assignmentId,
                 employeeId
             )
         );
@@ -162,19 +165,20 @@ public class MyOrderController {
                 "担当伝票が見つかりません。"
             );
         }
-
         return rows.get(0);
     }
 
     @GetMapping("/{orderId}/lines")
     public Map<String, Object> lines(
             Authentication authentication,
-            @PathVariable Long orderId) {
-
+            @PathVariable Long orderId,
+            @RequestParam Long assignmentId) {
         Long employeeId = ownOfficeContextService.getEmployeeId(authentication);
         if (employeeId == null || employeeId <= 0) {
             throw new AccessDeniedException("従業員情報を確認できません。");
         }
+        // 指定された受注・配車割当の閲覧権限を確認する
+        detail(authentication, orderId, assignmentId);
 
         String accessSql = """
             AND EXISTS (
@@ -190,8 +194,9 @@ public class MyOrderController {
                     ON dcm.daily_crew_id = dc.daily_crew_id
                 AND dcm.state = ?
                 WHERE o.order_id = ?
-                AND o.state <> ?
-                AND dcm.employee_id = ?
+                    AND o.state <> ?
+                    AND da.dispatch_assignment_id = ?
+                    AND dcm.employee_id = ?
             )
             """;
 
@@ -201,6 +206,7 @@ public class MyOrderController {
             State.INITIAL.getCode(),
             orderId,
             State.DELETE.getCode(),
+            assignmentId,
             employeeId
         );
 

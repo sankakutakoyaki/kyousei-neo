@@ -148,4 +148,17 @@ class WorkResultServiceTest {
         service.detail(auth,100,12);
         verify(sql,atLeastOnce()).selectMap(argThat(q->q.contains("wr.work_date=dc.work_date")),anyList());
     }
+
+    @Test void reopenedResultCanBeReportedWithoutCorrectionReason() {
+        row.put("workResultId", 90L);
+        row.put("resultVersion", 1);
+        row.put("resultType", "UNREPORTED");
+
+        service.save(auth, 100, 12, req("COMPLETED", "", null, 1));
+
+        verify(base).update(eq(WorkResultService.TABLE),
+            argThat(p -> p.get("version").equals(1)
+                && p.get("resultType").equals("COMPLETED")), anyString());
+        verify(history).recordWorkResult(90L, false, "employee");
+    }
 }

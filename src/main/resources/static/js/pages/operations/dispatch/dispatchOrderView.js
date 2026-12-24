@@ -2,6 +2,7 @@
 
 import { renderWorkResultSummary } from "../../../components/order/workResultSummary.js";
 import { cloneTemplate } from "../../../core/dom/cloneTemplate.js";
+import { isDispatchEditable } from "./dispatchPermission.js";
 
 /**
  * 伝票一覧描画
@@ -51,9 +52,16 @@ export function renderDispatchOrders(orders, status, {onDragStart, onDragEnd, em
 function createDispatchOrderCard(order, {onDragStart, onDragEnd} = {}){
     const card = cloneTemplate("dispatch-order-card-template");
     card.dataset.orderId = order.orderId;
+    const editable = isDispatchEditable(order);
+    card.draggable = editable;
+    if (!editable) card.title = "現在の受注状態では配車できません。";
     card.addEventListener(
         "dragstart",
         event => {
+            if (!editable) {
+                event.preventDefault();
+                return;
+            }
             event.dataTransfer.effectAllowed = "move";
             event.dataTransfer.setData("text/plain", String(order.orderId));
             card.classList.add("dragging");

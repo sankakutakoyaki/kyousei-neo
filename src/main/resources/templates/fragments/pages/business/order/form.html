@@ -430,16 +430,7 @@
                 </section>
             </div>
             <div class="tab-panel" id="tab-14" data-tab-content="order-add-tabs">
-                <section class="attachment-manager" data-attachment-manager>
-                    <div class="attachment-toolbar">
-                        <button type="button" class="normal-btn ok" data-attachment-action="create-group">＋ フォルダ</button>
-                        <span class="attachment-help">写真・図面・PDFを伝票ごとに整理できます。</span>
-                    </div>
-                    <p class="attachment-empty" data-attachment-empty>伝票を一度保存すると、添付ファイルを追加できます。</p>
-                    <div class="attachment-groups" data-attachment-groups></div>
-                    <input class="none" type="file" multiple accept="image/jpeg,image/png,image/gif,application/pdf" data-attachment-files>
-                    <input class="none" type="file" accept="image/*" capture="environment" data-attachment-camera>
-                </section>
+                <th:block th:replace="~{fragments/components/attachmentPanel :: panel(false)}"></th:block>
             </div>
         </div>
     </div>

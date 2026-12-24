@@ -1,0 +1,32 @@
+<th:block th:fragment="panel(assigned)">
+    <section class="attachment-manager" data-attachment-manager>
+
+        <div class="attachment-toolbar"
+            th:classappend="${assigned ? 'none' : ''}">
+
+            <button type="button" class="normal-btn ok"
+                th:attr="data-attachment-action=${assigned ? 'create-assigned-group' : 'create-group'}">
+                ＋ フォルダ
+            </button>
+
+            <span class="attachment-help">写真・図面・PDFを伝票ごとに整理できます。</span>
+        </div>
+
+        <p class="attachment-empty" data-attachment-empty>
+            伝票を一度保存すると、添付ファイルを追加できます。
+        </p>
+
+        <div class="attachment-groups" data-attachment-groups></div>
+
+        <input class="none" type="file" multiple
+            accept="image/jpeg,image/png,image/gif,application/pdf"
+            data-attachment-files data-submit="none"
+            th:attr="data-photo-input=${assigned ? 'true' : null}">
+
+        <input class="none" type="file"
+            accept="image/*" capture="environment"
+            data-attachment-camera data-submit="none"
+            th:attr="data-photo-input=${assigned ? 'true' : null}">
+
+    </section>
+</th:block>

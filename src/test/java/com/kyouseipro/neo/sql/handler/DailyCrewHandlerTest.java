@@ -394,4 +394,131 @@ class DailyCrewHandlerTest {
         // 配車済みの場合は班・乗務員を変更しない
         verifyNoInteractions(baseRepository);
     }
+
+    // 乗務員変更テスト用のリクエスト
+    private Object executeMemberChange(QueryKind kind,
+            BaseSqlRepository baseRepository, QueryExecutor queryExecutor) {
+        var handler = new DailyCrewHandler(baseRepository, queryExecutor, dispatchScopeLock);
+        var definition = mock(QueryDefinition.class);
+        when(definition.getKind()).thenReturn(kind);
+
+        var request = new SelectRequest();
+        request.setParams(Map.of(
+            "dailyCrewId", 8,
+            "employeeId", 50,
+            "role", 1,
+            "members", List.of(Map.of("employeeId", 50, "role", 1)),
+            "editor", "test"
+        ));
+        return handler.execute(definition, request);
+    }
+
+    // 班・配車割当・受注状態の検索結果を設定する
+    private void mockCrewOrders(QueryExecutor queryExecutor,
+            Map<Long, Map<String, Object>> orders) {
+        when(queryExecutor.select(any(QueryDefinition.class), any(SelectRequest.class)))
+            .thenAnswer(invocation -> {
+                QueryDefinition query = invocation.getArgument(0);
+                SelectRequest request = invocation.getArgument(1);
+                String sql = query.getSql();
+
+                if (sql.contains("FROM dbo.daily_crews") && sql.contains("UPDLOCK")) {
+                    return List.of(Map.of("dailyCrewId", 8));
+                }
+                if (sql.contains("FROM dbo.dispatch_assignments")) {
+                    return orders.keySet().stream().sorted()
+                        .map(id -> Map.<String, Object>of("orderId", id))
+                        .toList();
+                }
+                if (sql.contains("FROM dbo.orders") && sql.contains("UPDLOCK")) {
+                    long id = ((Number) request.getParams().get("orderId")).longValue();
+                    var order = orders.get(id);
+                    return order == null ? List.of() : List.of(order);
+                }
+                return List.of();
+            });
+    }
+
+    @Test
+    void 編集不可の伝票が1件でもある班は乗務員変更を拒否する() {
+        for (String status : List.of("AWAITING_SETTLEMENT", "COMPLETED", "CANCELLED")) {
+            for (QueryKind kind : List.of(QueryKind.DAILY_CREW_MEMBER_ADD,
+                    QueryKind.DAILY_CREW_MEMBER_SAVE)) {
+                var baseRepository = mock(BaseSqlRepository.class);
+                var queryExecutor = mock(QueryExecutor.class);
+
+                // 未完了と編集不可の伝票が混在する班
+                mockCrewOrders(queryExecutor, Map.of(
+                    1015L, Map.of("orderStatus", "ACTIVE", "state", 0),
+                    1016L, Map.of("orderStatus", status, "state", 0)
+                ));
+
+                assertThrows(BusinessException.class,
+                    () -> executeMemberChange(kind, baseRepository, queryExecutor),
+                    status + " / " + kind);
+
+                verifyNoInteractions(baseRepository);
+            }
+        }
+    }
+
+    @Test
+    void 未完了の伝票だけなら乗務員変更できる() {
+        for (String status : List.of("ACTIVE", "NEEDS_ACTION", "ABSENT")) {
+            for (QueryKind kind : List.of(QueryKind.DAILY_CREW_MEMBER_ADD,
+                    QueryKind.DAILY_CREW_MEMBER_SAVE)) {
+                var baseRepository = mock(BaseSqlRepository.class);
+                var queryExecutor = mock(QueryExecutor.class);
+
+                mockCrewOrders(queryExecutor, Map.of(
+                    1015L, Map.of("orderStatus", status, "state", 0)
+                ));
+                when(baseRepository.insert(eq(Tables.DAILY_CREW_MEMBER_BY_IDS),
+                    anyMap(), eq("test"))).thenReturn(100L);
+
+                assertDoesNotThrow(
+                    () -> executeMemberChange(kind, baseRepository, queryExecutor));
+
+                verify(baseRepository).insert(
+                    eq(Tables.DAILY_CREW_MEMBER_BY_IDS), anyMap(), eq("test"));
+            }
+        }
+    }
+
+    @Test
+    void 未配車の班は乗務員変更できる() {
+        for (QueryKind kind : List.of(QueryKind.DAILY_CREW_MEMBER_ADD,
+                QueryKind.DAILY_CREW_MEMBER_SAVE)) {
+            var baseRepository = mock(BaseSqlRepository.class);
+            var queryExecutor = mock(QueryExecutor.class);
+
+            mockCrewOrders(queryExecutor, Map.of());
+            when(baseRepository.insert(eq(Tables.DAILY_CREW_MEMBER_BY_IDS),
+                anyMap(), eq("test"))).thenReturn(100L);
+
+            assertDoesNotThrow(
+                () -> executeMemberChange(kind, baseRepository, queryExecutor));
+
+            verify(baseRepository).insert(
+                eq(Tables.DAILY_CREW_MEMBER_BY_IDS), anyMap(), eq("test"));
+        }
+    }
+
+    @Test
+    void 受注が有効状態でなければ乗務員変更を拒否する() {
+        for (QueryKind kind : List.of(QueryKind.DAILY_CREW_MEMBER_ADD,
+                QueryKind.DAILY_CREW_MEMBER_SAVE)) {
+            var baseRepository = mock(BaseSqlRepository.class);
+            var queryExecutor = mock(QueryExecutor.class);
+
+            mockCrewOrders(queryExecutor, Map.of(
+                1015L, Map.of("orderStatus", "ACTIVE", "state", 9)
+            ));
+
+            assertThrows(BusinessException.class,
+                () -> executeMemberChange(kind, baseRepository, queryExecutor));
+
+            verifyNoInteractions(baseRepository);
+        }
+    }
 }

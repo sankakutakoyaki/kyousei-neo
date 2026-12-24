@@ -113,7 +113,10 @@ public class WorkResultService {
         }
         if (!Objects.equals(current.get("assignmentVersion"), req.assignmentVersion()))
             throw new BusinessException("配車が更新されています。開き直してください。");
-        boolean correction = current.get("workResultId") != null && !"ABSENT".equals(current.get("resultType"));
+        // 未報告に戻した後の報告は通常の報告として扱う
+        boolean correction = current.get("workResultId") != null
+            && !"ABSENT".equals(current.get("resultType"))
+            && !"UNREPORTED".equals(current.get("resultType"));
         if (!Objects.equals(current.get("resultVersion"), req.resultVersion()))
             throw new BusinessException("作業結果が更新されています。開き直してください。");
         if ((correction || !result.isConfirmationOnly()) && reason.isBlank())

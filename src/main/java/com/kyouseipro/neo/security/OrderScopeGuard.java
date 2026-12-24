@@ -39,5 +39,50 @@ public class OrderScopeGuard {
         }
         throw new AccessDeniedException("受注の参照権限がありません。");
     }
+    // 本人が所属する配車割当から担当伝票へのアクセスを確認する
+    public Map<String, Object> requireAssigned(Authentication auth, long orderId, long assignmentId) {
+        if (auth == null || !auth.isAuthenticated()
+                || auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken) {
+            throw new AccessDeniedException("ログイン情報を確認してください。");
+        }
 
+        Long employeeId = context.getEmployeeId(auth);
+        if (employeeId == null || employeeId <= 0 || orderId <= 0 || assignmentId <= 0) {
+            throw new AccessDeniedException("担当伝票を確認できません。");
+        }
+
+        var rows = sql.selectMap("""
+            SELECT
+                o.order_id,
+                o.order_status,
+                o.version,
+                da.dispatch_assignment_id,
+                da.daily_crew_id,
+                CONVERT(char(10), dc.work_date, 23) AS work_date
+            FROM dbo.orders o
+            JOIN dbo.dispatch_assignments da
+                ON da.order_id = o.order_id
+                AND da.state = 0
+            JOIN dbo.daily_crews dc
+                ON dc.daily_crew_id = da.daily_crew_id
+                AND dc.state = 0
+            WHERE o.order_id = ?
+                AND da.dispatch_assignment_id = ?
+                AND o.state = 0
+                AND EXISTS (
+                    SELECT 1
+                    FROM dbo.daily_crew_members dcm
+                    WHERE dcm.daily_crew_id = dc.daily_crew_id
+                        AND dcm.employee_id = ?
+                        AND dcm.state = 0
+                )
+            """, List.of(orderId, assignmentId, employeeId));
+
+        if (rows.isEmpty()) {
+            throw new AccessDeniedException(
+                "担当外または解除済みの伝票です。"
+            );
+        }
+        return rows.get(0);
+    }
 }

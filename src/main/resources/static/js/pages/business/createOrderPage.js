@@ -110,9 +110,18 @@ const createOrderForm = (controller, options = {}) => {
                 works = await OrderRepository.findWorks({ state: APP.cache.common.state.INITIAL, orderId: data.orderId });
             }
             if (!canApply()) return;
-            // 完了済み伝票の商品・作業明細は閲覧専用にする
+
+            // 伝票の状態に応じて編集を制限する
             const completed = isCompletedOrder(data);
+            const locked = isLockedOrder(data);
+            currentForm.readOnly = currentForm.readOnly || locked;
             const readOnly = completed || currentForm.readOnly || isMobileReadOnly(controller.key);
+
+            // 閲覧専用時は明細の編集欄を非表示にする
+            formEl.classList.toggle("order-lines-readonly", readOnly);
+
+            itemList.init(items, form, readOnly);
+            workList.init(works, form, readOnly);
 
             itemList.init(items, form, readOnly);
             workList.init(works, form, readOnly);
@@ -127,8 +136,7 @@ const createOrderForm = (controller, options = {}) => {
                         form.updateSubmitState();
                     }
                 );
-                const recycleReadOnly = readOnly || ["AWAITING_SETTLEMENT", "CANCELLED"].includes(data?.orderStatus);
-                recyclePanel.init(data, recycleReadOnly);
+                recyclePanel.init(data, readOnly);
             }
 
             // 集金タブを初期化する
@@ -148,7 +156,9 @@ const createOrderForm = (controller, options = {}) => {
             const title = formEl.querySelector(".dialog-header > span");
             if (title) {
                 title.textContent = completed ? "受注詳細（完了）"
-                    : readOnly ? "受注詳細（閲覧）" : "受注編集";
+                    : data?.orderStatus === "AWAITING_SETTLEMENT" ? "受注詳細（精算待ち）"
+                        : data?.orderStatus === "CANCELLED" ? "受注詳細（キャンセル済み）"
+                            : readOnly ? "受注詳細（閲覧）" : "受注編集";
             }
             const source = formEl.querySelector("[data-ocr-source]");
             if (source) {
@@ -170,7 +180,25 @@ const createOrderForm = (controller, options = {}) => {
             // 結果・キャンセルボタンを初期化する
             const outcomeButton = formEl.querySelector("[data-order-outcome-open]");
             if (outcomeButton) {
-                outcomeButton.hidden = !data?.orderId || isMobileReadOnly(controller.key);
+                const awaiting = data?.orderStatus === "AWAITING_SETTLEMENT";
+                const mobile = isMobileReadOnly(controller.key);
+
+                outcomeButton.hidden = true;
+                outcomeButton.textContent = awaiting ? "結果取消" : "結果報告";
+
+                if (data?.orderId && !mobile) {
+                    if (awaiting) {
+                        try {
+                            const allowed = await OrderOutcomeDialog.canReopen(data.orderId);
+                            if (!canApply()) return;
+                            outcomeButton.hidden = !allowed;
+                        } catch {
+                            outcomeButton.hidden = true;
+                        }
+                    } else {
+                        outcomeButton.hidden = completed || currentForm.readOnly;
+                    }
+                }
                 if (!outcomeDialog) {
                     outcomeDialog = new OrderOutcomeDialog(
                         document.querySelector("[data-order-outcome-dialog]"),
@@ -180,14 +208,21 @@ const createOrderForm = (controller, options = {}) => {
                         }
                     );
                     outcomeButton.addEventListener("click", () => {
-                        if (form.hasChanges()
-                            || itemList.hasChanges()
-                            || workList.hasChanges()
-                            || cashPanel?.hasChanges()) {
-                            DialogService.info("編集中の内容を保存するか、受注詳細を開き直してから操作してください。");
+                        const entity = form.currentEntity;
+                        const awaiting = entity?.orderStatus === "AWAITING_SETTLEMENT";
+
+                        if (!awaiting && (
+                            form.hasChanges() || itemList.hasChanges() ||
+                            workList.hasChanges() || cashPanel?.hasChanges() ||
+                            recyclePanel?.hasChanges()
+                        )) {
+                            DialogService.info("編集中の内容を保存するか、受注詳細を開き直してください。");
                             return;
                         }
-                        void outcomeDialog.open(form.currentEntity);
+
+                        void outcomeDialog.open(entity, () =>
+                            form.currentEntity === entity && !form.isHidden()
+                        );
                     });
                 }
             }
@@ -195,6 +230,7 @@ const createOrderForm = (controller, options = {}) => {
             if (!canApply()) return;
 
             attachmentManager ??= new AttachmentManager(formEl?.querySelector("[data-attachment-manager]"));
+            attachmentManager.baseReadOnly = readOnly;
             await attachmentManager.open(data?.orderId);
         },
         buildAdditionalPayload: () => {
@@ -263,6 +299,12 @@ const createOrderForm = (controller, options = {}) => {
 function isCompletedOrder(data) {
     return !!data?.orderId
         && (data?.displayOrderStatus ?? data?.orderStatus) === "COMPLETED";
+}
+
+// 精算待ち・キャンセル済み伝票は閲覧専用とする
+function isLockedOrder(data) {
+    return !!data?.orderId
+        && ["AWAITING_SETTLEMENT", "CANCELLED"].includes(data?.orderStatus);
 }
 
 // 完了済み伝票は保存時の名称を変更不可で表示する

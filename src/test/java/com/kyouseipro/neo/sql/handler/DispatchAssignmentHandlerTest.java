@@ -31,12 +31,14 @@ class DispatchAssignmentHandlerTest {
     private DispatchAssignmentHandler handler;
     private OrderHistoryRepository history;
     private DispatchScopeLock dispatchScopeLock;
+    private String orderStatus;
 
     @BeforeEach
     void setUp() {
         baseRepository = mock(BaseSqlRepository.class);
         queryExecutor = mock(QueryExecutor.class);
         history = mock(OrderHistoryRepository.class);
+        orderStatus = "ACTIVE";
 
         // 共通ロックはモック化し、単体テストではDB接続しない
         dispatchScopeLock = mock(DispatchScopeLock.class);
@@ -62,7 +64,7 @@ class DispatchAssignmentHandlerTest {
     }
 
     private Map<String, Object> assignment(int crewId, int version) {
-        return Map.of("dailyCrewId", crewId, "version", version);
+        return Map.of("orderId", 100, "dailyCrewId", crewId, "version", version);
     }
 
     @Test
@@ -77,10 +79,14 @@ class DispatchAssignmentHandlerTest {
     @Test
     void createInsertsAssignment() {
         when(queryExecutor.select(any(), any())).thenAnswer(invocation -> {
+            QueryDefinition query = invocation.getArgument(0);
             SelectRequest req = invocation.getArgument(1);
-            if (req.getParams().containsKey("dailyCrewId") && req.getParams().containsKey("state")) {
-                // 班ロック・訪問順序取得を区別
-                QueryDefinition query = invocation.getArgument(0);
+
+            if (query.getSql().contains("FROM dbo.orders"))
+                return rows(Map.of("orderStatus", orderStatus, "state", 0));
+
+            if (req.getParams().containsKey("dailyCrewId")
+                    && req.getParams().containsKey("state")) {
                 if (query.getSql().contains("UPDLOCK")) {
                     return rows(Map.of("dailyCrewId", 8));
                 }
@@ -88,7 +94,10 @@ class DispatchAssignmentHandlerTest {
             }
             return List.of();
         });
-        when(baseRepository.insert(eq(Tables.DISPATCH_ASSIGNMENT_BY_IDS), anyMap(), eq("system"))).thenReturn(12L);
+
+        when(baseRepository.insert(eq(Tables.DISPATCH_ASSIGNMENT_BY_IDS),
+            anyMap(), eq("system"))).thenReturn(12L);
+
         Object result = handler.execute(
             definition(QueryKind.DISPATCH_ASSIGNMENT_CREATE),
             request(Map.of("orderId", 100, "dailyCrewId", 8, "remarks", "テスト"))
@@ -113,6 +122,9 @@ class DispatchAssignmentHandlerTest {
         when(queryExecutor.select(any(), any())).thenAnswer(invocation -> {
 
                 QueryDefinition query = invocation.getArgument(0);
+
+                if (query.getSql().contains("FROM dbo.orders"))
+                    return rows(Map.of("orderStatus", orderStatus, "state", 0));
 
                 if (query.getSql().contains("UPDLOCK")) {
                     return rows(Map.of("dailyCrewId", 8));
@@ -181,6 +193,9 @@ class DispatchAssignmentHandlerTest {
 
                 QueryDefinition query = invocation.getArgument(0);
 
+                if (query.getSql().contains("FROM dbo.orders"))
+                    return rows(Map.of("orderStatus", orderStatus, "state", 0));
+
                 if (query.getSql().contains("UPDLOCK")) {
                     return rows(Map.of("dailyCrewId", 8));
                 }
@@ -213,6 +228,9 @@ class DispatchAssignmentHandlerTest {
             .thenAnswer(invocation -> {
 
                 QueryDefinition query = invocation.getArgument(0);
+
+                if (query.getSql().contains("FROM dbo.orders"))
+                    return rows(Map.of("orderStatus", orderStatus, "state", 0));
 
                 if (query.getSql().contains("UPDLOCK")) {
                     return rows(Map.of("dailyCrewId", 8));
@@ -256,6 +274,9 @@ class DispatchAssignmentHandlerTest {
             .thenAnswer(invocation -> {
 
                 QueryDefinition query = invocation.getArgument(0);
+
+                if (query.getSql().contains("FROM dbo.orders"))
+                    return rows(Map.of("orderStatus", orderStatus, "state", 0));
 
                 if (query.getSql().contains("UPDLOCK")) {
                     return rows(Map.of("dailyCrewId", 8));
@@ -301,6 +322,9 @@ class DispatchAssignmentHandlerTest {
 
                 QueryDefinition query = invocation.getArgument(0);
 
+                if (query.getSql().contains("FROM dbo.orders"))
+                    return rows(Map.of("orderStatus", orderStatus, "state", 0));
+
                 if (query.getSql().contains("UPDLOCK")) {
                     return rows(Map.of("dailyCrewId", 8));
                 }
@@ -311,12 +335,11 @@ class DispatchAssignmentHandlerTest {
                     return rows(Map.of("dailyCrewId", 8));
                 }
 
-                return rows(
-                    Map.of(
-                        "dispatchAssignmentId", 12,
-                        "version", 3
-                    )
-                );
+                return rows(Map.of(
+                    "dispatchAssignmentId", 12,
+                    "orderId", 100,
+                    "version", 3
+                ));
             });
 
         when(baseRepository.update(
@@ -334,7 +357,7 @@ class DispatchAssignmentHandlerTest {
             ))
         );
 
-        assertEquals(Map.of("count", 1), result);
+        assertEquals(Map.of("count", 1, "skipped", 0), result);
         verify(history).recordDispatch(12L, DispatchEvent.DISPATCH_RESET, "system");
 
         verify(baseRepository).update(
@@ -376,6 +399,8 @@ class DispatchAssignmentHandlerTest {
     @Test void reorderRecordsEachVersionAfterUpdateAndUsesAuthenticatedEditor() {
         when(queryExecutor.select(any(), any())).thenAnswer(call -> {
             QueryDefinition query = call.getArgument(0);
+            if (query.getSql().contains("FROM dbo.orders"))
+                return rows(Map.of("orderStatus", orderStatus, "state", 0));
             if (query.getSql().contains("UPDLOCK")) return rows(Map.of("dailyCrewId", 8));
             return rows(Map.of("dispatchAssignmentId", 12), Map.of("dispatchAssignmentId", 13));
         });
@@ -393,6 +418,8 @@ class DispatchAssignmentHandlerTest {
     @Test void failedAssignmentDoesNotRecordAndHistoryFailureEscapesTransaction() {
         when(queryExecutor.select(any(), any())).thenAnswer(call -> {
             QueryDefinition query = call.getArgument(0);
+            if (query.getSql().contains("FROM dbo.orders"))
+                return rows(Map.of("orderStatus", orderStatus, "state", 0));
             if (query.getSql().contains("UPDLOCK")) return rows(Map.of("dailyCrewId", 8));
             return rows(assignment(8, 3));
         });
@@ -409,6 +436,9 @@ class DispatchAssignmentHandlerTest {
     void createRejectsDuplicateAssignment() {
         when(queryExecutor.select(any(), any())).thenAnswer(invocation -> {
             QueryDefinition query = invocation.getArgument(0);
+
+            if (query.getSql().contains("FROM dbo.orders"))
+                return rows(Map.of("orderStatus", orderStatus, "state", 0));
 
             // 対象班のロック
             if (query.getSql().contains("UPDLOCK")) {
@@ -444,6 +474,9 @@ class DispatchAssignmentHandlerTest {
     void createAllowsSameOrderInDifferentCrew() {
         when(queryExecutor.select(any(), any())).thenAnswer(invocation -> {
             QueryDefinition query = invocation.getArgument(0);
+
+            if (query.getSql().contains("FROM dbo.orders"))
+                return rows(Map.of("orderStatus", orderStatus, "state", 0));
 
             // 登録先の班8をロック
             if (query.getSql().contains("UPDLOCK")) {
@@ -483,5 +516,75 @@ class DispatchAssignmentHandlerTest {
         assertEquals(4, captor.getValue().get("visitOrder"));
 
         verify(history).recordDispatch(12L, DispatchEvent.DISPATCH_CREATED, "system");
+    }
+
+    @Test void awaitingSettlementRejectsAssignmentChanges() {
+        orderStatus = "AWAITING_SETTLEMENT";
+
+        when(queryExecutor.select(any(), any())).thenAnswer(call -> {
+            QueryDefinition query = call.getArgument(0);
+            if (query.getSql().contains("FROM dbo.orders"))
+                return rows(Map.of("orderStatus", orderStatus, "state", 0));
+            if (query.getSql().contains("UPDLOCK"))
+                return rows(Map.of("dailyCrewId", 8));
+            return rows(assignment(8, 3));
+        });
+
+        assertThrows(BusinessException.class, () -> handler.execute(
+            definition(QueryKind.DISPATCH_ASSIGNMENT_CREATE),
+            request(Map.of("orderId", 100, "dailyCrewId", 8))));
+
+        assertThrows(BusinessException.class, () -> handler.execute(
+            definition(QueryKind.DISPATCH_ASSIGNMENT_MOVE),
+            request(Map.of("dispatchAssignmentId", 12, "version", 3, "dailyCrewId", 9))));
+
+        assertThrows(BusinessException.class, () -> handler.execute(
+            definition(QueryKind.DISPATCH_ASSIGNMENT_REMOVE),
+            request(Map.of("dispatchAssignmentId", 12, "version", 3))));
+
+        verifyNoInteractions(baseRepository, history);
+    }
+
+    // 一括解除では精算待ちの配車を維持する
+    @Test void resetSkipsAwaitingSettlementAssignments() {
+        when(queryExecutor.select(any(), any())).thenAnswer(call -> {
+            QueryDefinition query = call.getArgument(0);
+            SelectRequest req = call.getArgument(1);
+            String sql = query.getSql();
+
+            if (sql.contains("FROM dbo.orders")) {
+                int orderId = ((Number) req.getParams().get("orderId")).intValue();
+                return rows(Map.of("orderStatus",
+                    orderId == 100 ? "ACTIVE" : "AWAITING_SETTLEMENT", "state", 0));
+            }
+
+            if (sql.contains("UPDLOCK") || sql.contains("FROM daily_crews"))
+                return rows(Map.of("dailyCrewId", 8));
+
+            return rows(
+                Map.of("dispatchAssignmentId", 12, "orderId", 100, "version", 3),
+                Map.of("dispatchAssignmentId", 13, "orderId", 101, "version", 4)
+            );
+        });
+
+        when(baseRepository.update(any(), anyMap(), anyString())).thenReturn(1);
+
+        Object result = handler.execute(
+            definition(QueryKind.DISPATCH_ASSIGNMENT_RESET),
+            request(Map.of("workDate", "2026-12-18", "officeId", 1, "dispatchCategory", 1))
+        );
+
+        assertEquals(Map.of("count", 1, "skipped", 1), result);
+
+        verify(baseRepository, times(1)).update(
+            eq(Tables.DISPATCH_ASSIGNMENT_BY_IDS),
+            argThat(p -> p.get("dispatchAssignmentId").equals(12)
+                && p.get("state").equals(9)),
+            eq("system")
+        );
+
+        verifyNoMoreInteractions(baseRepository);
+        verify(history).recordDispatch(12L, DispatchEvent.DISPATCH_RESET, "system");
+        verifyNoMoreInteractions(history);
     }
 }

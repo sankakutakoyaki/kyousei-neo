@@ -211,3 +211,31 @@
 .order-completed-view :is(#tab-12, #tab-13) {
     grid-template-rows: minmax(0, 1fr);
 }
+
+/* 閲覧専用時は商品・作業・リサイクル・値引きの登録欄を非表示にする */
+.order-lines-readonly :is(
+    #tab-12 > .form-row,
+    #tab-13 > .form-row,
+    [data-recycle-editor],
+    [data-cash-editor]
+) {
+    display: none;
+}
+
+/* 商品・作業の削除ボタンを非表示にする */
+.order-lines-readonly :is(
+    [data-action~="delete-order-item"],
+    [data-action~="delete-order-work"]
+) {
+    display: none;
+}
+
+/* 商品・作業一覧にタブ全体の高さを使用する */
+.order-lines-readonly :is(#tab-12, #tab-13) {
+    grid-template-rows: minmax(0, 1fr);
+}
+
+/* 結果報告・取消ダイアログの非表示項目 */
+.order-outcome-dialog [hidden] {
+    display: none;
+}

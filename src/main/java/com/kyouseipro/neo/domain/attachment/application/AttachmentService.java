@@ -18,6 +18,8 @@ import java.util.UUID;
 import javax.imageio.ImageIO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import com.kyouseipro.neo.common.exception.BusinessException;
 import com.kyouseipro.neo.common.exception.SystemException;
@@ -26,9 +28,11 @@ import com.kyouseipro.neo.domain.attachment.model.AttachmentFile;
 import com.kyouseipro.neo.domain.attachment.model.AttachmentGroup;
 import com.kyouseipro.neo.domain.attachment.repository.AttachmentRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AttachmentService {
     private static final Set<String> IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/gif");
     private static final byte[] PDF_SIGNATURE = "%PDF-".getBytes(StandardCharsets.US_ASCII);
@@ -119,11 +123,27 @@ public class AttachmentService {
             // DBの登録情報を論理削除する
             repository.deleteFile(id);
 
-            // 実ファイルが存在する場合のみ削除する
+            // DBの削除が確定してから実ファイルを削除する
             if (exists) {
-                Files.delete(path);
-            }
+                if (TransactionSynchronizationManager.isActualTransactionActive()
+                        && TransactionSynchronizationManager.isSynchronizationActive()) {
 
+                    TransactionSynchronizationManager.registerSynchronization(
+                        new TransactionSynchronization() {
+                            @Override
+                            public void afterCommit() {
+                                try {
+                                    Files.deleteIfExists(path);
+                                } catch (IOException | SecurityException e) {
+                                    log.warn("添付ファイルの実体を削除できませんでした: {}", path, e);
+                                }
+                            }
+                        }
+                    );
+                } else {
+                    Files.deleteIfExists(path);
+                }
+            }
         } catch (IOException e) {
             throw new SystemException("添付ファイルの削除に失敗しました。", e);
         }
@@ -170,7 +190,27 @@ public class AttachmentService {
             Files.createDirectories(directory);
             try (InputStream in = file.getInputStream()) { Files.copy(in,destination,StandardCopyOption.REPLACE_EXISTING); }
         } catch (IOException e) { throw new SystemException("添付ファイルの保存に失敗しました。",e); }
-        try { return repository.insertFile(groupId,stored,original,fileType,mime,file.getSize(),width,height); }
+        
+        // DBの登録が取り消された場合は保存済みファイルも削除する
+        if (TransactionSynchronizationManager.isActualTransactionActive()
+                && TransactionSynchronizationManager.isSynchronizationActive()) {
+
+            TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status != STATUS_COMMITTED) {
+                            deleteQuietly(destination);
+                        }
+                    }
+                }
+            );
+        }
+
+        try { return repository.insertFile(
+            groupId,stored,original,fileType,mime,
+            file.getSize(),width,height); 
+        }
         catch (RuntimeException e) { deleteQuietly(destination); throw e; }
     }
 

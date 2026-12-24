@@ -62,6 +62,11 @@ public class DispatchAssignmentHandler implements QueryHandler {
         String editor = (String) params.getOrDefault("editor", "system");
         // ① 対象班をロック
         lockCrew(dailyCrewId);
+        // 配車割当と受注状態を確認する
+        lockOrderAssignments(orderId);
+        if (!isDispatchEditable(orderId)) {
+            throw new BusinessException("作業報告済みまたは終了済みの受注は配車できません。");
+        }
         // 同じ伝票が対象班に登録済みなら重複を防止
         SelectRequest checkReq = selectParams(Map.of(
             "orderId", orderId,
@@ -116,6 +121,11 @@ public class DispatchAssignmentHandler implements QueryHandler {
                 + "再読み込みしてください。"
             );
         }
+        int orderId = ((Number) current.get("orderId")).intValue();
+        lockOrderAssignments(orderId);
+        if (!isDispatchEditable(orderId)) {
+            throw new BusinessException("精算待ち・完了等の受注は配車変更できません。");
+        }
         int visitOrder = getNextVisitOrder(targetCrewId);
         // ⑤ version付きUPDATE
         Map<String, Object> update = new HashMap<>();
@@ -154,6 +164,7 @@ public class DispatchAssignmentHandler implements QueryHandler {
             """
             SELECT
                 dispatch_assignment_id,
+                order_id,
                 daily_crew_id,
                 version
             FROM dispatch_assignments
@@ -248,10 +259,24 @@ public class DispatchAssignmentHandler implements QueryHandler {
         findParams.put("dispatchCategory", dispatchCategory);
         SelectRequest findReq = new SelectRequest();
         findReq.setParams(findParams);
-        List<Map<String, Object>> rows = queryExecutor.select(DispatchAssignmentQuery.dispatchAssignmentResetList(), findReq);
+        List<Map<String, Object>> rows = queryExecutor.select(
+            DispatchAssignmentQuery.dispatchAssignmentResetList(), findReq);
+        // 受注IDの昇順でロックし、解除可能な受注を取得する
+        Set<Integer> orderIds = new java.util.TreeSet<>();
+        for (var row : rows) {
+            orderIds.add(((Number) row.get("orderId")).intValue());
+        }
+
+        Set<Integer> editableIds = new HashSet<>();
+        for (int orderId : orderIds) {
+            lockOrderAssignments(orderId);
+            if (isDispatchEditable(orderId)) editableIds.add(orderId);
+        }
         // 論理削除
         int count = 0;
         for (Map<String, Object> row : rows) {
+            // 精算待ち・完了等の伝票は一括解除の対象外とする
+            if (!editableIds.contains(((Number) row.get("orderId")).intValue())) continue;
             Map<String, Object> update = new HashMap<>();
             update.put("dispatchAssignmentId", row.get("dispatchAssignmentId"));
             update.put("version", row.get("version"));
@@ -260,7 +285,7 @@ public class DispatchAssignmentHandler implements QueryHandler {
             orderHistoryRepository.recordDispatch(((Number) row.get("dispatchAssignmentId")).longValue(), DispatchEvent.DISPATCH_RESET, editor);
             count++;
         }
-        return Map.of("count", count);
+        return Map.of("count", count, "skipped", rows.size() - count);
     }
 
     private List<Map<String, Object>> findResetCrews(String workDate, int officeId, int dispatchCategory) {
@@ -312,6 +337,11 @@ public class DispatchAssignmentHandler implements QueryHandler {
                 + "再読み込みしてください。"
             );
         }
+        int orderId = ((Number) current.get("orderId")).intValue();
+        lockOrderAssignments(orderId);
+        if (!isDispatchEditable(orderId)) {
+            throw new BusinessException("精算待ち・完了等の受注は配車解除できません。");
+        }
         // ④ version付き論理削除
         Map<String, Object> update = new HashMap<>();
         update.put("dispatchAssignmentId", assignmentId);
@@ -334,5 +364,34 @@ public class DispatchAssignmentHandler implements QueryHandler {
         SelectRequest req = new SelectRequest();
         req.setParams(params);
         return req;
+    }
+
+    // 受注の配車割当をロックする
+    private void lockOrderAssignments(int orderId) {
+        QueryDefinition query = QueryDefinition.select("""
+            SELECT dispatch_assignment_id
+            FROM dbo.dispatch_assignments WITH (UPDLOCK, HOLDLOCK)
+            WHERE order_id = ? AND state = 0
+            ORDER BY dispatch_assignment_id
+            """, List.of("orderId"));
+
+        queryExecutor.select(query, selectParams(Map.of("orderId", orderId)));
+    }
+
+    // 配車操作が可能な受注状態か確認する
+    private boolean isDispatchEditable(int orderId) {
+        QueryDefinition query = QueryDefinition.select("""
+            SELECT order_status, state
+            FROM dbo.orders WITH (UPDLOCK, HOLDLOCK)
+            WHERE order_id = ?
+            """, List.of("orderId"));
+
+        var rows = queryExecutor.select(query, selectParams(Map.of("orderId", orderId)));
+        if (rows.isEmpty()) return false;
+
+        var order = rows.get(0);
+        return ((Number) order.get("state")).intValue() == State.INITIAL.getCode()
+            && Set.of("ACTIVE", "NEEDS_ACTION", "ABSENT")
+                .contains(String.valueOf(order.get("orderStatus")));
     }
 }

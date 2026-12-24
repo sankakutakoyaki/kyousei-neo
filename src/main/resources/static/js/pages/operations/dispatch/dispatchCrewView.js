@@ -3,6 +3,7 @@
 import { renderAssignmentResult } from "../../../components/order/workResultSummary.js";
 import { cloneTemplate } from "../../../core/dom/cloneTemplate.js";
 import { DialogService } from "../../../core/ui/dialog/DialogService.js";
+import { isDispatchEditable, isCrewMembersEditable } from "./dispatchPermission.js";
 
 /**
  * Query結果を班単位にまとめる
@@ -104,8 +105,12 @@ function createCrewCard(
     rows.forEach((member, index) => {
         const row = createCrewMember(member);
         const edit = row.querySelector('[data-action="edit-crew-members"]');
-        if(index === rows.length - 1) edit._crew = crew;
-        else edit.remove();
+        // 編集可能な班のみ乗務員編集ボタンを表示する
+        if (index === rows.length - 1 && isCrewMembersEditable(crew)) {
+            edit._crew = crew;
+        } else {
+            edit.remove();
+        }
         members.appendChild(row);
     });
 
@@ -199,7 +204,9 @@ function renderCrewAssignments(area, assignments, {onReorder, dailyCrewId, isAct
                         dispatchAssignmentId: assignment.dispatchAssignmentId,
                         orderId: assignment.orderId,
                         sourceDailyCrewId: dailyCrewId,
-                        version: assignment.version
+                        version: assignment.version,
+                        orderStatus: assignment.orderStatus,
+                        orderState: assignment.orderState
                     })
                 );
                 item.classList.add("dragging");
@@ -260,7 +267,13 @@ function renderCrewAssignments(area, assignments, {onReorder, dailyCrewId, isAct
         item.querySelector('[data-field="title"]').textContent = assignment.title || "名称未設定";
         item.querySelector('[data-field="fullAddress"]').textContent = assignment.fullAddress || "";
         renderAssignmentResult(item.querySelector('[data-field="workResult"]'), assignment);
-        item.querySelector('[data-action="unassign-order"]')._assignment = assignment;
+        // 編集不可の伝票は配車解除ボタンを非表示にする
+        const removeButton = item.querySelector('[data-action="unassign-order"]');
+        if (isDispatchEditable(assignment)) {
+            removeButton._assignment = assignment;
+        } else {
+            removeButton.remove();
+        }
         area.appendChild(item);
     });
 }

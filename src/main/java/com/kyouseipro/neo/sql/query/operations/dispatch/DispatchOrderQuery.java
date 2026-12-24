@@ -27,7 +27,8 @@ public class DispatchOrderQuery {
                 o.dispatch_category,
                 o.version,
                 o.state,
-
+                o.state AS order_state,
+                o.order_status,
                 COUNT(da.dispatch_assignment_id) AS assignment_count,
                 MAX(office_summary.assigned_offices) AS assigned_offices,
                 MAX(result_summary.completed_count) AS completed_count,
@@ -93,7 +94,8 @@ public class DispatchOrderQuery {
                 o.own_office_id,
                 o.dispatch_category,
                 o.version,
-                o.state
+                o.state,
+                o.order_status
 
             ORDER BY
                 CASE

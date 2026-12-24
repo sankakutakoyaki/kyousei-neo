@@ -23,11 +23,25 @@ export function isWriteRequest(url, method, data) {
 }
 export function assertMobileWriteAllowed(url, method, data) {
     if (method.toUpperCase() === "POST" && /^\/api\/order-photos\/[1-9]\d*$/.test(String(url).split("?")[0])) return;
-    if (method.toUpperCase() === "POST" && /^\/api\/my-orders\/[1-9]\d*\/assignments\/[1-9]\d*\/result$/.test(String(url).split("?")[0])) return;
+    // 担当伝票の作業結果・集金登録を許可する
+    if (method.toUpperCase() === "POST" &&
+        /^\/api\/my-orders\/[1-9]\d*\/assignments\/[1-9]\d*\/(?:result|cash)$/
+            .test(String(url).split("?")[0])) return;
     if (isOperationsEditor() && ((String(url).split("?")[0] === "/api/query" && ["operationSave", "operationDispatchSave"].includes(data?.queryId)) || String(url).startsWith("/api/attachments/"))) return;
     if (String(url).split("?")[0] === "/api/query" && data?.queryId === "dispatchSave" && isDispatchManager()) return;
     if (String(url).split("?")[0] === "/api/timeworks/stamp/self" && method.toUpperCase() === "POST"
         && ["START", "END"].includes(data?.stampType)) return;
+    // 担当伝票の添付操作を許可する
+    const attachmentPath = String(url).split("?")[0];
+    const attachmentMethod = method.toUpperCase();
+
+    if (attachmentMethod === "POST" &&
+        /^\/api\/my-orders\/\d+\/assignments\/\d+\/attachments\/groups(?:\/\d+\/files)?$/
+            .test(attachmentPath)) return;
+
+    if (attachmentMethod === "DELETE" &&
+        /^\/api\/my-orders\/\d+\/assignments\/\d+\/attachments\/files\/\d+$/
+            .test(attachmentPath)) return;
     if (isMobileDevice() && isWriteRequest(url, method, data) && !(String(url).split("?")[0] === "/api/query" && mobileWriteQueries.has(data?.queryId) && !(data?.queryId === "recycleSave" && Number(data?.params?.recycleId ?? 0) !== 0))) throw new Error("スマホでは出退勤打刻・入荷登録・リサイクルの登録以外は閲覧のみ利用できます。");
 }
 // スマホ閲覧専用では給与条件の新規・保存操作も禁止

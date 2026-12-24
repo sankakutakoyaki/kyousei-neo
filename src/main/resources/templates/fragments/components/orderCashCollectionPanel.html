@@ -1,0 +1,94 @@
+<!-- 集金情報の表示 -->
+<div th:fragment="panel" class="myorder-cash-panel" data-cash-panel>
+    <p data-cash-status role="status" aria-live="polite">読み込み中...</p>
+    <div class="myorder-cash-summary" data-cash-summary hidden>
+        <div class="myorder-cash-line">
+            <span>商品集金額</span>
+            <span data-cash-value="itemAmount">—</span>
+        </div>
+        <div class="myorder-cash-line">
+            <span>作業集金額</span>
+            <span data-cash-value="workAmount">—</span>
+        </div>
+        <div class="myorder-cash-line">
+            <span>リサイクル集金額</span>
+            <span data-cash-value="recycleAmount">—</span>
+        </div>
+        <div class="myorder-cash-line">
+            <span>値引き合計</span>
+            <span data-cash-value="discountAmount">—</span>
+        </div>
+        <div class="myorder-cash-line myorder-cash-total">
+            <strong>集金予定額</strong>
+            <strong data-cash-value="expectedAmount">—</strong>
+        </div>
+    </div>
+    <div class="myorder-cash-actual" data-cash-actual hidden>
+        <div class="myorder-cash-line">
+            <span>集金担当者</span>
+            <span data-cash-value="collectorName">—</span>
+        </div>
+        <div class="myorder-cash-line">
+            <span>集金日</span>
+            <span data-cash-value="collectedDate">—</span>
+        </div>
+        <div class="myorder-cash-line">
+            <span>実集金額</span>
+            <span data-cash-value="collectedAmount">—</span>
+        </div>
+        <div class="myorder-cash-line">
+            <span>集金差額</span>
+            <span data-cash-value="differenceAmount">—</span>
+        </div>
+        <p data-cash-value="differenceReason"></p>
+    </div>
+    <button type="button" class="normal-btn ok" data-cash-open hidden>
+        集金登録
+    </button>
+    <button type="button" class="normal-btn" data-cash-reload hidden>
+        最新情報に更新
+    </button>
+</div>
+
+<!-- 集金登録専用ダイアログ -->
+<dialog th:fragment="dialog" id="myorder-cash-dialog"
+        class="work-result-dialog" aria-labelledby="myorder-cash-title">
+    <form method="dialog" class="dialog-main">
+        <header class="dialog-header">
+            <strong id="myorder-cash-title">集金報告</strong>
+        </header>
+        <section class="dialog-content">
+            <div class="myorder-cash-line">
+                <span>集金予定額</span>
+                <strong data-cash-expected>—</strong>
+            </div>
+            <div class="myorder-cash-line">
+                <span>集金担当者</span>
+                <span data-cash-employee>—</span>
+            </div>
+            <label>集金日
+                <input type="date" class="normal-input" data-cash-date required>
+            </label>
+            <label>実集金額（円）
+                <input type="number" class="normal-input" data-cash-amount
+                       inputmode="numeric" min="1" step="1" required>
+            </label>
+            <button type="button" class="normal-btn" data-cash-fill>
+                予定額どおり
+            </button>
+            <div class="myorder-cash-line">
+                <span>集金差額</span>
+                <strong data-cash-difference>—</strong>
+            </div>
+            <label data-cash-reason-field hidden>差額理由
+                <textarea class="normal-input" data-cash-reason
+                          maxlength="1000" rows="3"></textarea>
+            </label>
+            <p data-cash-message role="status" aria-live="polite"></p>
+        </section>
+        <footer class="dialog-footer">
+            <button type="button" class="normal-btn" data-cash-cancel>戻る</button>
+            <button type="submit" class="normal-btn ok" data-cash-submit>確定する</button>
+        </footer>
+    </form>
+</dialog>
